@@ -43,7 +43,7 @@ def fetch_weather() -> Weather | None:
       current = payload["current"]
       temp_c = float(current["temperature_2m"])
       precip_mm = float(current.get("precipitation", 0.0))
-      rein_mm = float(current.get("rain", 0.0))
+      rain_mm = float(current.get("rain", 0.0))
 
       weather = Weather(temperature_c=temp_c, precipitation_mm=precip_mm, is_raining=(precip_mm > 0.0 or rain_mm > 0.0),)
       cache.set(CACHE_KEY, weather, timeout=CACHE_TTL_SECONDS)
