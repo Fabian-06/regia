@@ -50,7 +50,8 @@ def explain_con_llm(result: RouteResult, context: Context, graph: Graph) -> str:
     "- Prohibido inventarse estaciones\n"
     "- Prohibido inventarse líneas\n"
     "- Prohibido inventarse retrasos\n"
-    "- Prohibido inventarse rutas alternativas\n")
+    "- Prohibido inventarse rutas alternativas\n"
+    "- Responde en texto plano, sin formato Markdown ni asteriscos\n")
 
     id_origen = result.steps[0].station_id
     id_destino = result.steps[-1].station_id
