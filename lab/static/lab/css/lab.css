@@ -1,0 +1,75 @@
+/* Estilos propios del Laboratorio A*. Responsable: persona 6.
+   El resto (cabecera, tarjetas, mapa) viene de web/css/base.css. */
+
+.lab-top { margin-bottom: 1rem; }
+
+.lab-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0 1rem;
+  align-items: end;
+}
+
+.lab-run .primary { width: 100%; margin-top: 0.75rem; }
+
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.player button:disabled { cursor: not-allowed; }
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0 0.5rem;
+  font-weight: 400;
+}
+
+.counter { margin-left: auto; font-weight: 700; color: var(--navy); }
+
+.lab-node {
+  margin: 0 0 0.75rem;
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--current);
+}
+
+.lab-sentence { margin: 0.75rem 0; }
+
+#lab-step h3 { margin: 1rem 0 0.25rem; font-size: 1rem; color: var(--navy); }
+
+.open-list { margin: 0; padding-left: 1.4rem; }
+
+table.values, table.compare {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+table.values th, table.values td,
+table.compare th, table.compare td {
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+table.values td { font-size: 1.4rem; font-weight: 700; color: var(--navy); }
+table.compare th:first-child { text-align: left; }
+
+.dot {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.dot-current { background: var(--current); }
+.dot-open { background: var(--open); }
+.dot-closed { background: var(--closed); }

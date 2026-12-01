@@ -3,23 +3,80 @@
 
 {% block title %}Laboratorio A*{% endblock %}
 
+{% block head %}
+  <link rel="stylesheet" href="{% static 'lab/css/lab.css' %}">
+{% endblock %}
+
 {% block content %}
-  {# PENDIENTE (persona 6). Las tres zonas son una propuesta. #}
-
-  <section id="lab-controls">
+  <section class="card lab-top" id="lab-controls">
     <h1>Laboratorio A*</h1>
-    <p class="pending">Pendiente: origen, destino y controles (paso siguiente, reproducir, reiniciar).</p>
+    <p class="empty">Elige un trayecto y mira, iteración a iteración, qué nodo expande A* y por qué.</p>
+
+    <form id="lab-form" class="lab-form">
+      <div>
+        <label for="origin">Origen</label>
+        <select id="origin" required></select>
+      </div>
+      <div>
+        <label for="destination">Destino</label>
+        <select id="destination" required></select>
+      </div>
+      <div>
+        <label for="profile">Preferencia</label>
+        <select id="profile">
+          <option value="fastest">Lo más rápido</option>
+          <option value="fewest_transfers">Menos transbordos</option>
+          <option value="accessible">Accesible (con ascensor)</option>
+        </select>
+      </div>
+      <div>
+        <label for="when">Hora <span class="hint">(vacío = ahora)</span></label>
+        <input type="datetime-local" id="when">
+      </div>
+      <div class="lab-run">
+        <button type="submit" id="run" class="primary">Ejecutar A*</button>
+      </div>
+    </form>
+    <p id="lab-message" class="empty" hidden></p>
+
+    <div class="player" id="player" hidden>
+      <button type="button" id="reset" class="secondary" title="Volver al principio">⏮ Reiniciar</button>
+      <button type="button" id="prev" class="secondary">◀ Anterior</button>
+      <button type="button" id="play" class="primary">▶ Reproducir</button>
+      <button type="button" id="next" class="secondary">Siguiente ▶</button>
+      <label for="speed" class="speed">Velocidad
+        <input type="range" id="speed" min="1" max="5" value="2">
+      </label>
+      <span id="counter" class="counter"></span>
+    </div>
   </section>
 
-  <section id="lab-view">
-    <p class="pending">Pendiente: mapa con la lista abierta, la cerrada y el nodo actual, y tabla con g, h y f.</p>
-  </section>
+  <div class="layout">
+    <div class="side">
+      <section class="card" id="lab-step">
+        <h2>Iteración actual</h2>
+        <p class="empty">Pulsa «Ejecutar A*» para empezar.</p>
+      </section>
 
-  <section id="lab-compare">
-    <p class="pending">Pendiente: nodos expandidos por A* y por Dijkstra para la misma ruta.</p>
-  </section>
+      <section class="card" id="lab-compare">
+        <h2>A* frente a Dijkstra</h2>
+        <p class="empty">Aquí aparecerá cuántos nodos expande cada algoritmo para la misma ruta.</p>
+      </section>
+    </div>
+
+    <section class="card map-card" id="lab-view">
+      <svg id="map-svg" class="metro-map" role="img" aria-label="Mapa de la búsqueda A*"></svg>
+      <div class="legend">
+        <span><span class="dot dot-current"></span> Nodo que se expande</span>
+        <span><span class="dot dot-open"></span> Lista abierta</span>
+        <span><span class="dot dot-closed"></span> Lista cerrada</span>
+      </div>
+    </section>
+  </div>
 {% endblock %}
 
 {% block scripts %}
+  <script src="{% static 'web/js/api.js' %}"></script>
+  <script src="{% static 'web/js/map.js' %}"></script>
   <script src="{% static 'lab/js/lab.js' %}"></script>
 {% endblock %}
