@@ -4,26 +4,66 @@
 {% block title %}Planificador{% endblock %}
 
 {% block content %}
-  {# PENDIENTE (persona 5). Las cuatro zonas son una propuesta: reorganizadlas a vuestro gusto. #}
-
-  <section id="planner-form">
-    <h1>Planificador de rutas</h1>
-    <p class="pending">Pendiente: origen, destino, perfil y hora.</p>
+  <section id="status" class="status-bar" aria-live="polite">
+    <span class="status-item"><strong>Hora en Monterrey</strong> <span id="status-time">–</span></span>
+    <span class="status-item"><strong>Servicio</strong> <span id="status-service">–</span></span>
+    <span class="status-item"><strong>Clima</strong> <span id="status-weather">–</span></span>
+    <span class="status-item status-incidents"><strong>Incidencias</strong> <span id="status-incidents">–</span></span>
   </section>
 
-  <section id="map">
-    <p class="pending">Pendiente: mapa interactivo de las líneas 1, 2 y 3.</p>
-  </section>
+  <div class="layout">
+    <div class="side">
+      <section class="card" id="planner-form">
+        <h1>¿A dónde vas?</h1>
+        <form id="route-form">
+          <label for="origin">Origen</label>
+          <select id="origin" required></select>
 
-  <section id="result">
-    <p class="pending">Pendiente: itinerario, tiempo total y transbordos.</p>
-  </section>
+          <button type="button" id="swap" class="link-button" title="Intercambiar origen y destino">⇅ Intercambiar</button>
 
-  <section id="chat">
-    <p class="pending">Pendiente: conversación con el asistente.</p>
-  </section>
+          <label for="destination">Destino</label>
+          <select id="destination" required></select>
+
+          <label for="profile">Preferencia</label>
+          <select id="profile">
+            <option value="fastest">Lo más rápido</option>
+            <option value="fewest_transfers">Menos transbordos</option>
+            <option value="accessible">Accesible (con ascensor)</option>
+          </select>
+
+          <label for="when">Hora de salida <span class="hint">(vacío = ahora)</span></label>
+          <input type="datetime-local" id="when">
+
+          <p id="form-error" class="form-error" hidden></p>
+          <button type="submit" id="calculate" class="primary">Calcular ruta</button>
+        </form>
+      </section>
+
+      <section class="card" id="result">
+        <p class="empty">Elige origen y destino y pulsa «Calcular ruta». Aquí aparecerán el tiempo total y las indicaciones paso a paso.</p>
+      </section>
+
+      <section class="card" id="chat">
+        <h2>Pregunta al asistente</h2>
+        <div id="chat-messages" class="chat-messages">
+          <p class="chat-message bot">Escríbeme a dónde quieres ir, por ejemplo: «Voy en silla de ruedas de Hospital a Sendero».</p>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input type="text" id="chat-text" placeholder="De Talleres a Exposición…" autocomplete="off" required>
+          <button type="submit" id="chat-send" class="primary">Enviar</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card map-card">
+      <svg id="map-svg" class="metro-map" role="img" aria-label="Mapa de las líneas 1, 2 y 3 del Metrorrey"></svg>
+      <div id="map-legend" class="legend"></div>
+    </section>
+  </div>
 {% endblock %}
 
 {% block scripts %}
+  <script src="{% static 'web/js/api.js' %}"></script>
+  <script src="{% static 'web/js/map.js' %}"></script>
   <script src="{% static 'web/js/planner.js' %}"></script>
 {% endblock %}

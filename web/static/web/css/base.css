@@ -1,40 +1,275 @@
-/* Estilos base. Responsable: persona 5.
-   Esto es solo un punto de partida neutro para que las páginas se lean.
-   El enunciado pide una interfaz atractiva: el diseño es cosa vuestra. */
+/* Estilos de Regia. Responsable: persona 5.
+   Los colores de las líneas (amarillo, verde, rojo) solo se usan para las
+   líneas: el resto de la paleta es azul marino y grises para no competir. */
+
+:root {
+  --navy: #0b2a4a;
+  --navy-light: #e8eef6;
+  --text: #1d2733;
+  --muted: #5b6b7c;
+  --border: #d9e0e8;
+  --background: #f4f6f9;
+  --card: #ffffff;
+  --error: #b42318;
+  --warning: #8a5a00;
+  --open: #2f80ed;    /* laboratorio: lista abierta */
+  --closed: #9aa6b2;  /* laboratorio: lista cerrada */
+  --current: #7b2cbf; /* laboratorio: nodo que se expande */
+}
+
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
   line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
 }
+
+h1, h2 { margin: 0 0 0.75rem; color: var(--navy); line-height: 1.2; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.15rem; }
+
+/* --- Cabecera ------------------------------------------------------------ */
 
 .site-header {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
   padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #ddd;
+  background: var(--navy);
+  color: #fff;
 }
 
-.site-header nav {
-  display: flex;
-  gap: 1.25rem;
-}
+.site-header nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+.site-header a { color: #dce6f2; text-decoration: none; }
+.site-header a:hover { color: #fff; text-decoration: underline; }
 
 .site-name {
-  font-weight: 700;
-  text-decoration: none;
-  color: inherit;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  color: #fff !important;
 }
 
 main {
-  max-width: 60rem;
+  max-width: 82rem;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 1.25rem;
 }
+
+/* --- Piezas comunes ------------------------------------------------------ */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+label {
+  display: block;
+  margin: 0.75rem 0 0.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.hint { font-weight: 400; color: var(--muted); }
+
+select, input[type="text"], input[type="datetime-local"] {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+button { font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: wait; }
+
+.primary {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) { background: #163f6b; }
+
+.secondary {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+}
+
+.link-button {
+  margin-top: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--navy);
+  font-size: 0.95rem;
+  text-decoration: underline;
+}
+
+.empty { color: var(--muted); margin: 0; }
+.error { color: var(--error); margin: 0; font-weight: 600; }
+.warning { color: var(--warning); margin: 0; font-weight: 600; }
+.form-error { color: var(--error); margin: 0.75rem 0 0; }
+
+#route-form .primary { width: 100%; margin-top: 1rem; }
 
 .pending {
   padding: 1rem;
   border: 1px dashed #aaa;
   color: #555;
 }
+
+/* --- Franja de estado ---------------------------------------------------- */
+
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 1rem;
+  background: var(--navy-light);
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.status-item strong { color: var(--navy); margin-right: 0.25rem; }
+.status-bar.has-incidents { background: #fff4e0; }
+.status-bar.has-incidents .status-incidents { color: var(--warning); font-weight: 600; }
+
+/* --- Distribución -------------------------------------------------------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: 24rem 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+.side { display: flex; flex-direction: column; gap: 1rem; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .map-card { order: -1; }
+}
+
+/* --- Resultado ----------------------------------------------------------- */
+
+.summary { margin-bottom: 1rem; }
+.summary-time { margin: 0; color: var(--navy); font-size: 1.2rem; }
+.summary-time .big { font-size: 2.6rem; font-weight: 800; }
+.summary-details { margin: 0; color: var(--muted); }
+
+.itinerary { list-style: none; margin: 0; padding: 0; }
+
+.leg {
+  margin: 0 0 0.6rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 5px solid var(--border);
+  background: #fafbfc;
+  border-radius: 0 8px 8px 0;
+}
+
+.leg-transfer { border-left-style: dashed; border-left-color: var(--muted); }
+.leg-text { margin: 0.15rem 0 0; }
+.leg-direction { color: var(--muted); font-size: 0.95rem; }
+
+.line-badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
+}
+
+/* --- Chat ---------------------------------------------------------------- */
+
+.chat-messages {
+  max-height: 16rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.chat-message {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  max-width: 90%;
+}
+
+.chat-message.bot { background: var(--navy-light); align-self: flex-start; }
+.chat-message.user { background: var(--navy); color: #fff; align-self: flex-end; }
+.chat-message.error { color: var(--error); }
+
+.chat-form { display: flex; gap: 0.5rem; }
+
+/* --- Mapa ---------------------------------------------------------------- */
+
+.map-card { padding: 0.75rem; }
+.metro-map { display: block; width: 100%; height: auto; }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.25rem 0.5rem 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.map-line {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.2s;
+}
+
+.map-station circle { fill: #fff; stroke: var(--text); stroke-width: 2.5; }
+.map-station.transfer circle { stroke-width: 4; }
+.map-station text {
+  font-size: 13px;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+}
+
+/* Con una ruta dibujada, el resto de la red se atenúa. */
+.has-route .map-line { opacity: 0.2; }
+.has-route .map-station:not(.on-route) { opacity: 0.35; }
+
+.map-route-segment {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.map-station.on-route text { font-weight: 700; }
+.map-station.route-origin circle,
+.map-station.route-destination circle { fill: var(--navy); stroke: var(--navy); r: 10; }
+
+/* Estados del Laboratorio A* */
+.map-station.state-closed circle { fill: var(--closed); stroke: var(--closed); }
+.map-station.state-open circle { fill: var(--open); stroke: var(--open); }
+.map-station.state-current circle { fill: var(--current); stroke: var(--current); r: 12; }
+.map-station.state-current text { font-weight: 800; }
