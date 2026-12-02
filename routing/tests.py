@@ -254,19 +254,20 @@ class TestRouting(unittest.TestCase):
         self.assertIn("s3", visited)
         self.assertAlmostEqual(result.total_minutes, 14.0)
 
-    def test_perfil_accessible_evita_estaciones_sin_ascensor(self):
-        """Con Profile.ACCESSIBLE se evita 's5' (sin ascensor) y se usa 's3'."""
-        req_fastest = RouteRequest(origin="s1", destination="s4", profile=Profile.FASTEST)
-        res_fastest = astar_find_route(self.alt_graph, req_fastest, self.context)
-        self.assertIn("s5", [s.station_id for s in res_fastest.steps])
-
+    def test_perfil_accessible_solo_bloquea_entrar_salir_o_transbordar(self):
+        """Con Profile.ACCESSIBLE se puede pasar en tren por 's5', pero no entrar, salir ni transbordar sin ascensor"""
         req_acc = RouteRequest(origin="s1", destination="s4", profile=Profile.ACCESSIBLE)
         res_acc = astar_find_route(self.alt_graph, req_acc, self.context)
         self.assertTrue(res_acc.found)
-        self.assertNotIn("s5", [s.station_id for s in res_acc.steps])
-        self.assertEqual(res_acc.transfers, 0)
-
-        # Destino sin ascensor -> found=False
+        stations_no_elev = dict(self.graph.stations)
+        stations_no_elev["b"] = StationInfo("b", "Estación B (Transbordo)", 25.6850, -100.3150, ("L1", "L2"), True, False)
+        graph_no_elev_transfer = Graph(stations=stations_no_elev, lines=self.graph.lines, edges=self.graph.edges)
+        res_transfer = astar_find_route(
+            graph_no_elev_transfer,
+            RouteRequest(origin="a", destination="e", profile=Profile.ACCESSIBLE),
+            self.context,
+        )
+        self.assertFalse(res_transfer.found)
         req_no_elev = RouteRequest(origin="a", destination="c", profile=Profile.ACCESSIBLE)
         res_no_elev = astar_find_route(self.graph, req_no_elev, self.context)
         self.assertFalse(res_no_elev.found)

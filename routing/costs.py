@@ -17,15 +17,23 @@ def line_delay(line_id, context):
     )
 
 
+def is_station_closed(station_id, context):
+    """devuelve true si la estacion esta cerrada por incidencia"""
+    return any(incident.kind == IncidentKind.STATION_CLOSED and incident.station_id == station_id
+                for incident in context.incidents)
+
+
+def has_no_elevator(station_id, profile, graph):
+    """devuelve true si el perfil es ACCESSIBLE y no tiene ascensor"""
+    if profile != Profile.ACCESSIBLE or graph is None:
+        return False
+    station = graph.stations.get(station_id)
+    return station is not None and not station.has_elevator
+
+
 def is_station_blocked(station_id, context, profile, graph=None):
-    """True si la estación está cerrada, o no tiene ascensor y el perfil es accesible."""
-    for incident in context.incidents:
-        if incident.kind == IncidentKind.STATION_CLOSED and incident.station_id == station_id:
-            return True
-    if profile == Profile.ACCESSIBLE and graph is not None:
-        station = graph.stations.get(station_id)
-        return station is not None and not station.has_elevator
-    return False
+    """devuelve true si no se puede salir de la estación"""
+    return is_station_closed(station_id, context) or has_no_elevator(station_id, profile, graph)
 
 
 def initial_wait(line_id, context):
@@ -43,10 +51,10 @@ def real_edge_minutes(edge, context):
 
 def edge_cost(edge, context, profile, graph=None):
     """Coste que usa la búsqueda: minutos reales más penalizaciones."""
-    if (is_station_blocked(edge.source[0], context, profile, graph)
-            or is_station_blocked(edge.target[0], context, profile, graph)):
+    if is_station_closed(edge.source[0], context) or is_station_closed(edge.target[0], context):
         return float("inf")
-
+    if edge.kind == EdgeKind.TRANSFER and has_no_elevator(edge.target[0], profile, graph):
+        return float("inf")
     cost = real_edge_minutes(edge, context)
 
     if edge.kind == EdgeKind.TRANSFER:
