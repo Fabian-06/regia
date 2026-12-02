@@ -258,8 +258,10 @@ async function onChat(event) {
   addChatMessage(data.explanation, "bot");
 
   // Se copia la consulta al formulario y se dibuja la ruta
+  const whenValue = data.request.when ? data.request.when.substring(0, 16) : "";
   $("origin").value = data.request.origin;
   $("destination").value = data.request.destination;
   $("profile").value = data.request.profile;
-  showRouteResponse({ status: 200, data: data.result }, "");
+  $("when").value = whenValue;
+  showRouteResponse({ status: 200, data: data.result }, whenValue);
 }
