@@ -1,8 +1,4 @@
-"""Rutas de la API. Responsable: persona 6.
-
-Estas direcciones son parte del contrato con el frontend: no las cambiéis sin
-avisar a las personas 5 y 4.
-"""
+# El frontend usa estas rutas: si se cambian hay que cambiar también api.js
 from django.urls import path
 
 from . import views

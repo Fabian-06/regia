@@ -1,74 +1,65 @@
-// Llamadas a la API. Lo comparten el planificador y el Laboratorio A*.
-//
-// Cada función devuelve { status, data }: el código HTTP y el JSON de la
-// respuesta (o null si la respuesta no trae JSON, como un 403 o un 405).
-// Si no hay conexión con el servidor, status vale 0.
+// Llamadas a la API y utilidades comunes del planificador y del laboratorio.
+// Cada llamada devuelve { status, data }. Si no hay conexión, status es 0.
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function makeElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
 
 function getCookie(name) {
   const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
   return match ? decodeURIComponent(match[2]) : null;
 }
 
-async function readResponse(response) {
-  let data = null;
-  const type = response.headers.get("Content-Type") || "";
-  if (type.includes("application/json")) {
-    data = await response.json();
-  }
-  return { status: response.status, data: data };
-}
-
-async function getJSON(url) {
+async function request(url, options) {
   try {
-    const response = await fetch(url);
-    return await readResponse(response);
+    const response = await fetch(url, options);
+    const type = response.headers.get("Content-Type") || "";
+    const data = type.includes("application/json") ? await response.json() : null;
+    return { status: response.status, data: data };
   } catch (error) {
     return { status: 0, data: null };
   }
 }
 
-async function postJSON(url, body) {
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": getCookie("csrftoken"),
-      },
-      body: JSON.stringify(body),
-    });
-    return await readResponse(response);
-  } catch (error) {
-    return { status: 0, data: null };
-  }
+function postJSON(url, body) {
+  return request(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCookie("csrftoken"),
+    },
+    body: JSON.stringify(body),
+  });
 }
 
-// Una función por endpoint.
-function apiStations() { return getJSON("/api/stations/"); }
-function apiContext() { return getJSON("/api/context/"); }
+function apiStations() { return request("/api/stations/"); }
+function apiContext() { return request("/api/context/"); }
 function apiRoute(body) { return postJSON("/api/route/", body); }
 function apiAssistant(text) { return postJSON("/api/assistant/", { text: text }); }
 
-// Traduce una respuesta que no es un 200 a un mensaje para el usuario.
+// Mensaje para el usuario cuando la respuesta no es un 200
 function errorMessage(response) {
   if (response.status === 400 && response.data && response.data.error) {
     return response.data.error;
   }
-  if (response.status === 501) {
-    return "Función pendiente.";
-  }
   return "No se ha podido calcular. Inténtalo de nuevo.";
 }
 
-// Rellena un <select> con las estaciones, ordenadas por nombre.
+// Rellena un <select> con las estaciones ordenadas por nombre
 function fillStationSelect(select, stations, selectedId) {
   const sorted = stations.slice().sort((a, b) => a.name.localeCompare(b.name, "es"));
   select.textContent = "";
   for (const station of sorted) {
-    const option = document.createElement("option");
+    const option = makeElement("option", "", station.name);
     option.value = station.id;
-    option.textContent = station.name;
-    if (station.id === selectedId) option.selected = true;
+    option.selected = station.id === selectedId;
     select.appendChild(option);
   }
 }

@@ -1,30 +1,26 @@
-from core.contracts import NodeId, Graph
+"""Heurística de A*: distancia en línea recta recorrida a la velocidad máxima."""
 import math
 
-RADIO_TIERRA_METROS = 6371000.0
-VELOCIDAD_MAXIMA_MONTERREY_KPH = 80
+EARTH_RADIUS_M = 6371000.0
+MAX_SPEED_KMH = 80  # el tren nunca va más rápido, así h no sobreestima
+
 
 def haversine_meters(lat1, lon1, lat2, lon2):
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
-    delta_phi = math.radians(lat2 - lat1)
-    delta_lambda = math.radians(lon2 - lon1)
-    a = (math.sin(delta_phi/2) ** 2) + math.cos(phi1)*math.cos(phi2)*(math.sin(delta_lambda/2) ** 2)
-    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
-    return RADIO_TIERRA_METROS * c
-
-def meters_to_minutes(meters):
-    speed_in_meterspermin = (VELOCIDAD_MAXIMA_MONTERREY_KPH*1000) / 60
-    return meters/speed_in_meterspermin
+    """Distancia en metros entre dos coordenadas."""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lambda = math.radians(lon2 - lon1)
+    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return EARTH_RADIUS_M * c
 
 
-
-
-def estimate(graph: Graph, node: NodeId, destination: str) -> float:
-    current_station_id = node[0]
-    if current_station_id == destination:
+def estimate(graph, node, destination):
+    """Minutos mínimos para llegar desde node hasta la estación destino."""
+    station_id = node[0]
+    if station_id == destination:
         return 0.0
-    curr_info = graph.stations[current_station_id]
-    dest_info = graph.stations[destination]
-    distance_meters = haversine_meters(curr_info.lat, curr_info.lon, dest_info.lat, dest_info.lon)
-    return meters_to_minutes(distance_meters)
+    a = graph.stations[station_id]
+    b = graph.stations[destination]
+    meters_per_minute = MAX_SPEED_KMH * 1000 / 60
+    return haversine_meters(a.lat, a.lon, b.lat, b.lon) / meters_per_minute

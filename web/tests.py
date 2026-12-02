@@ -1,4 +1,3 @@
-"""Tests de la interfaz. Responsable: persona 5."""
 from django.test import TestCase
 from django.urls import reverse
 

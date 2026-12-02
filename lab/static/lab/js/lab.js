@@ -1,22 +1,11 @@
-// Laboratorio A*. Responsable: persona 6.
-//
-// Pide la ruta a POST /api/route/ con "trace": true. La respuesta trae una
-// entrada por iteración: el nodo expandido, sus valores g, h y f, y las
-// listas abierta y cerrada en ese momento. La misma ruta con
-// "algorithm": "dijkstra" da el dato para comparar.
-//
-// El mapa es el mismo del planificador (web/static/web/js/map.js) y las
-// llamadas a la API están en web/static/web/js/api.js.
+// Laboratorio A*: muestra la búsqueda iteración a iteración (con "trace": true)
+// y la compara con Dijkstra.
 
-let network = null;    // estaciones y líneas
-let map = null;        // el MetroMap
-let result = null;     // RouteResult de A*, con la traza
-let position = 0;      // número de iteración que se está mostrando
-let timer = null;      // el setInterval de "Reproducir", o null si está en pausa
-
-function $(id) {
-  return document.getElementById(id);
-}
+let network = null;
+let map = null;
+let result = null;   // resultado de A* con la traza
+let position = 0;    // iteración que se está mostrando
+let timer = null;    // intervalo de "Reproducir" (null si está en pausa)
 
 document.addEventListener("DOMContentLoaded", start);
 
@@ -40,23 +29,14 @@ async function start() {
   $("speed").addEventListener("input", () => { if (timer) { pause(); play(); } });
 }
 
-// Utilidades
-
 function stationName(id) {
   const station = network.stations.find((s) => s.id === id);
   return station ? station.name : id;
 }
 
-// Un nodo es [estación, línea]: "Cuauhtémoc (L1)".
+// Un nodo es [estación, línea] -> "Cuauhtémoc (L1)"
 function nodeName(node) {
   return stationName(node[0]) + " (" + node[1] + ")";
-}
-
-function makeElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
 }
 
 function round(value) {
@@ -70,7 +50,7 @@ function showLabMessage(text, className) {
   message.hidden = !text;
 }
 
-// Ejecutar la búsqueda
+// Lanzar la búsqueda
 
 async function onRun(event) {
   event.preventDefault();
@@ -92,7 +72,7 @@ async function onRun(event) {
   button.disabled = true;
   button.textContent = "Calculando…";
 
-  // A* con traza y Dijkstra sin traza (solo hace falta su recuento).
+  // De Dijkstra solo hace falta el número de nodos, sin traza
   const [astar, dijkstra] = await Promise.all([
     apiRoute({ ...body, algorithm: "astar", trace: true }),
     apiRoute({ ...body, algorithm: "dijkstra", trace: false }),
@@ -123,7 +103,7 @@ async function onRun(event) {
   showComparison(result, dijkstra.status === 200 ? dijkstra.data : null);
 }
 
-// Moverse por la traza
+// Controles de reproducción
 
 function goTo(index) {
   if (!result || result.trace.length === 0) return;
@@ -132,7 +112,7 @@ function goTo(index) {
 }
 
 function play() {
-  if (position >= result.trace.length - 1) position = -1; // empezar de nuevo
+  if (position >= result.trace.length - 1) position = -1; // vuelve a empezar
   const delay = 1500 / Number($("speed").value);
   timer = setInterval(() => {
     if (position >= result.trace.length - 1) {
@@ -163,8 +143,7 @@ function showStep() {
   const step = result.trace[position];
   const last = position === result.trace.length - 1;
 
-  // Colores del mapa. Si una estación tiene dos nodos, gana el estado más
-  // "activo": actual > abierta > cerrada.
+  // Si una estación tiene dos nodos gana: actual > abierta > cerrada
   const states = {};
   for (const node of step.closed) states[node[0]] = "closed";
   for (const node of step.open) states[node[0]] = "open";
@@ -183,7 +162,7 @@ function showStep() {
   panel.appendChild(makeElement("h2", "", "Iteración " + (position + 1)));
   panel.appendChild(makeElement("p", "lab-node", nodeName(step.node)));
 
-  // Tabla con g, h y f.
+  // Tabla con g, h y f
   const table = makeElement("table", "values");
   const header = makeElement("tr");
   const values = makeElement("tr");
@@ -194,7 +173,7 @@ function showStep() {
   table.append(header, values);
   panel.appendChild(table);
 
-  // La frase que explica la iteración.
+  // Frase que explica la iteración
   let sentence;
   if (last && result.found) {
     sentence = nodeName(step.node) + " es el destino y sale de la lista abierta: la búsqueda termina. "
