@@ -3,6 +3,8 @@ import re
 import unicodedata
 import json
 from assistant import llm
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 def normalizar(text: str) -> str:
     """convertimos el texto a minúsculas, eliminamos tíldes y signos de puntacion, ademas de normalizar los espacios"""
@@ -34,15 +36,16 @@ def extraer_estaciones(text: str, graph: Graph) -> tuple[str, str]:
     texto_busqueda = text
     encontradas = []
     for name, station_id in posibles:
-        coincidencia = re.search(rf"\b{re.escape(name)}\b", texto_busqueda)
-        if coincidencia:
+        for coincidencia in re.finditer(rf"\b{re.escape(name)}\b", texto_busqueda):
             encontradas.append((coincidencia.start(), station_id))
             texto_busqueda = (texto_busqueda[:coincidencia.start()] + " " *(coincidencia.end() - coincidencia.start())
-                                + texto_busqueda[coincidencia.end():])
+                            + texto_busqueda[coincidencia.end():])
     encontradas.sort(key=lambda x: x[0])
     if len(encontradas) < 2:
-        raise ValueError("No se ha entendido la estacion de origen o destino")
+        raise ValueError("No se ha entendido la estación de origen o destino")
     (pos1, id1), (pos2, id2) = encontradas[:2]
+    if(id1 == id2):
+        raise ValueError("El origen y el destino son la misma estación")
 
     antes1 = text[:pos1].split()
     antes2 = text[:pos2].split()
@@ -56,6 +59,18 @@ def extraer_estaciones(text: str, graph: Graph) -> tuple[str, str]:
         return id2, id1
     else:
         return id1, id2
+    
+def extraer_hora(text: str) -> datetime | None:
+    m = re.search(r"\ba las?\s+(\d{1,2})(?::(\d{2}))?\b", text.lower())
+    if not m:
+        return None
+    hora = int(m.group(1))
+    minuto = int(m.group(2) or 0)
+    if 0 <= hora <= 23 and 0 <= minuto <= 59:
+        return datetime.now(ZoneInfo("America/Monterrey")).replace(
+            hour=hora, minute=minuto, second=0, microsecond=0
+        )
+    return None
 
 def parse_sin_llm(text: str, graph: Graph):
     """Si no contamos con el LLM, usamos las funciones que hemos hecho antes para normalizar el texto, buscar el perfil
@@ -110,7 +125,7 @@ def parse_con_llm(text: str, graph: Graph) -> RouteRequest:
     system_prompt = construir_prompt(graph)
     respuesta = llm.complete(system_prompt, text)
 
-    json_bueno = re.search(r"\{.*\}", respuesta, re.DOTALL)
+    json_bueno = re.search(r"\{.*?\}", respuesta, re.DOTALL)
     if not json_bueno:
         raise json.JSONDecodeError("No se encontró JSON",respuesta, 0)
 
@@ -143,8 +158,12 @@ def parse_query(text: str, graph: Graph) -> RouteRequest:
     funciones para hacerlo sin el LLM"""
     if llm.is_available():
         try:
-            return parse_con_llm(text,graph)
-        except (RuntimeError,json.JSONDecodeError):
-            return parse_sin_llm(text,graph)
+            res = parse_con_llm(text,graph)
+        except (RuntimeError,json.JSONDecodeError, ValueError):
+            res = parse_sin_llm(text,graph)
     else:
-        return parse_sin_llm(text,graph)
+        res = parse_sin_llm(text,graph)
+    hora = extraer_hora(text)
+    if hora is not None:
+        return RouteRequest(origin=res.origin, destination=res.destination,profile=res.profile, when=hora)
+    return res
