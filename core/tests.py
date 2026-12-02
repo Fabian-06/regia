@@ -1,4 +1,3 @@
-"""Comprueba que existen las funciones de entrada de cada módulo."""
 import importlib
 from unittest import TestCase
 
@@ -17,7 +16,7 @@ ENTRY_POINTS = {
 }
 
 
-class TestSkeleton(TestCase):
+class TestContratcs(TestCase):
     def test_los_puntos_de_entrada_existen(self):
         for module_name, functions in ENTRY_POINTS.items():
             module = importlib.import_module(module_name)

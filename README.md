@@ -36,4 +36,3 @@ y pon en `LLM_API_KEY` la URL de un servidor de Ollama.
 | `core/` | Tipos compartidos entre módulos (`contracts.py`) | |
 | `config/` | Configuración de Django | |
 
-Los formatos de datos están en `docs/CONTRATOS.md` y hay ejemplos de la API en `docs/ejemplos/`.

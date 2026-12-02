@@ -1,4 +1,3 @@
-"""Configuración de Django para Regia."""
 import os
 from pathlib import Path
 
@@ -6,7 +5,6 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Variables de entorno desde .env (ver .env.example)
 load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "solo-desarrollo-no-usar-en-produccion")
@@ -17,7 +15,6 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# routing y core son Python normal, no hace falta registrarlos como apps
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -77,7 +74,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "es"
-TIME_ZONE = "America/Monterrey"  # timezone.localtime() da la hora del metro
+TIME_ZONE = "America/Monterrey"  
 USE_I18N = True
 USE_TZ = True
 
@@ -86,6 +83,5 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Asistente: sin LLM_API_KEY funciona en modo sin LLM
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "")
