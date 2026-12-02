@@ -1,9 +1,4 @@
-"""Configuración de Django para Regia.
-
-Responsable: persona 6 (coordinación). Si necesitas un ajuste nuevo, pídelo
-en el grupo en lugar de editarlo por tu cuenta: este archivo lo comparten
-todos los módulos.
-"""
+"""Configuración de Django para Regia."""
 import os
 from pathlib import Path
 
@@ -11,10 +6,9 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Carga las variables de .env si el archivo existe (ver .env.example).
+# Variables de entorno desde .env (ver .env.example)
 load_dotenv(BASE_DIR / ".env")
 
-# --- Seguridad -------------------------------------------------------------
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "solo-desarrollo-no-usar-en-produccion")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = [
@@ -23,9 +17,7 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# --- Aplicaciones ----------------------------------------------------------
-# "routing" y "core" no aparecen aquí a propósito: son paquetes de Python
-# puro, sin modelos ni plantillas, y se importan directamente.
+# routing y core son Python normal, no hace falta registrarlos como apps
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -33,12 +25,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "network",     # persona 1
-    "conditions",  # persona 3
-    "assistant",   # persona 4
-    "web",         # persona 5
-    "api",         # persona 6
-    "lab",         # persona 6
+    "network",
+    "conditions",
+    "assistant",
+    "web",
+    "api",
+    "lab",
 ]
 
 MIDDLEWARE = [
@@ -70,7 +62,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# --- Base de datos ---------------------------------------------------------
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -85,21 +76,16 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-# --- Idioma y hora ---------------------------------------------------------
-# La hora local del proyecto es la de Monterrey: django.utils.timezone.localtime()
-# devuelve directamente la hora del metro, sea cual sea el ordenador.
 LANGUAGE_CODE = "es"
-TIME_ZONE = "America/Monterrey"
+TIME_ZONE = "America/Monterrey"  # timezone.localtime() da la hora del metro
 USE_I18N = True
 USE_TZ = True
 
-# --- Archivos estáticos ----------------------------------------------------
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# --- Ajustes propios de Regia ----------------------------------------------
-# Módulo assistant (persona 4). Sin clave, el asistente debe usar el modo sin LLM.
+# Asistente: sin LLM_API_KEY funciona en modo sin LLM
 LLM_API_KEY = os.environ.get("LLM_API_KEY", "")
 LLM_MODEL = os.environ.get("LLM_MODEL", "")

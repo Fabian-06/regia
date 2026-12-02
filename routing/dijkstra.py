@@ -1,13 +1,7 @@
-from core.contracts import Graph, RouteRequest, Context, RouteResult, Algorithm
-from routing.astar import search_core
+"""Dijkstra: la misma búsqueda que A* pero sin heurística (h = 0)."""
+from core.contracts import Algorithm
+from routing.astar import search
 
 
-def find_route(graph: Graph, request: RouteRequest, context: Context, with_trace: bool = False) -> RouteResult:
-    return search_core(
-        graph=graph,
-        request=request,
-        context=context,
-        heuristic_fn=lambda graph, node, destination: 0.0,
-        algorithm_name=Algorithm.DIJKSTRA,
-        with_trace=with_trace
-    )
+def find_route(graph, request, context, with_trace=False):
+    return search(graph, request, context, lambda *args: 0.0, Algorithm.DIJKSTRA, with_trace)

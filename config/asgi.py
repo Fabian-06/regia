@@ -1,4 +1,3 @@
-"""Punto de entrada ASGI (por si más adelante se usan WebSockets)."""
 import os
 
 from django.core.asgi import get_asgi_application

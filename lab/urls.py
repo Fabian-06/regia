@@ -1,4 +1,3 @@
-"""Rutas del Laboratorio A*. Responsable: persona 6."""
 from django.urls import path
 
 from . import views

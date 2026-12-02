@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-"""Utilidad de línea de comandos de Django para Regia."""
 import os
 import sys
 
@@ -10,8 +9,7 @@ def main():
         from django.core.management import execute_from_command_line
     except ImportError as exc:
         raise ImportError(
-            "No se encuentra Django. ¿Has activado el entorno virtual y "
-            "ejecutado 'pip install -r requirements.txt'?"
+            "No se encuentra Django. Activa el entorno virtual e instala requirements.txt"
         ) from exc
     execute_from_command_line(sys.argv)
 

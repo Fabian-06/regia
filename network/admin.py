@@ -1,4 +1,1 @@
-"""Panel de administración de la red. Responsable: persona 1.
-
-PENDIENTE: si usáis modelos, registradlos aquí para editarlos en /admin/.
-"""
+# La red no tiene modelos, así que no hay nada que registrar en /admin/.

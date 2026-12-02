@@ -1,36 +1,39 @@
 # Regia · copiloto del Metrorrey
 
-Práctica de Inteligencia Artificial (curso 2026-27): trayecto óptimo entre
-dos estaciones de las líneas 1, 2 y 3 del metro de Monterrey con el algoritmo
-A*.
+Práctica de Inteligencia Artificial (curso 2026-27): calcula el trayecto óptimo
+entre dos estaciones de las líneas 1, 2 y 3 del metro de Monterrey con A*.
 
-Este repositorio es el **esqueleto**: el proyecto arranca y los tests pasan,
-pero ninguna función de la práctica está implementada. Cada una lanza
-`NotImplementedError` con el nombre de quien la tiene asignada.
-
-
-| # | Carpeta | Responsabilidad | Función de entrada |
-|---|---|---|---|
-| 1 | `network/` | Datos de la red: estaciones, coordenadas, tiempos, transbordos, accesibilidad | `network.graph.build_graph()` |
-| 2 | `routing/` | A*, función de coste, heurística, Dijkstra para comparar | `routing.astar.find_route()` |
-| 3 | `conditions/` | Hora y frecuencias, clima, incidencias, centro de control | `conditions.context.get_context()` |
-| 4 | `assistant/` | LLM: de texto a consulta, explicación de la ruta, modo sin LLM | `assistant.parser.parse_query()`, `assistant.explainer.explain()` |
-| 5 | `web/` | Planificador: mapa, formulario, itinerario, chat, diseño | página `/` |
-| 6 | `api/`, `lab/`, `config/`, `core/` | API, Laboratorio A*, integración y coordinación | endpoints de `/api/`, página `/lab/` |
-
-Cada archivo empieza con un comentario que dice de quién es y qué falta.
-
-## Estructura
+## Cómo arrancarlo
 
 ```
-config/       configuración de Django y rutas principales
-core/         contratos compartidos (contracts.py) y tests del esqueleto
-network/      la red de metro                         
-routing/      A* en Python puro, sin Django           
-conditions/   estado de la red en tiempo real             
-assistant/    asistente con LLM                      
-web/          planificador (plantillas, CSS, JS)           
-api/          endpoints JSON                            
-lab/          Laboratorio A*                             
-docs/         contratos, ejemplos de la API y registro de uso de IA
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
+
+- Planificador: http://localhost:8000/
+- Laboratorio A*: http://localhost:8000/lab/
+- Centro de control (incidencias): http://localhost:8000/admin/ (hace falta `python manage.py createsuperuser`)
+
+Tests: `python manage.py test`
+
+El asistente funciona sin LLM. Para usar uno, copia `.env.example` como `.env`
+y pon en `LLM_API_KEY` la URL de un servidor de Ollama.
+
+## Módulos
+
+| Carpeta | Qué hace | Función de entrada |
+|---|---|---|
+| `network/` | Datos de la red: estaciones, tiempos, transbordos, accesibilidad | `network.graph.build_graph()` |
+| `routing/` | A*, función de coste, heurística y Dijkstra para comparar | `routing.astar.find_route()` |
+| `conditions/` | Hora y frecuencias, clima, incidencias | `conditions.context.get_context()` |
+| `assistant/` | Frase en lenguaje natural → ruta, y explicación del resultado | `assistant.parser.parse_query()`, `assistant.explainer.explain()` |
+| `web/` | Planificador: mapa, formulario, itinerario y chat | página `/` |
+| `api/` | Endpoints JSON que usa el frontend | `/api/` |
+| `lab/` | Laboratorio A*: la búsqueda paso a paso | página `/lab/` |
+| `core/` | Tipos compartidos entre módulos (`contracts.py`) | |
+| `config/` | Configuración de Django | |
+
+Los formatos de datos están en `docs/CONTRATOS.md` y hay ejemplos de la API en `docs/ejemplos/`.

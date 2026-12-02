@@ -1,142 +1,104 @@
-"""Contratos compartidos entre módulos.
+"""Tipos de datos que se pasan entre módulos.
 
-Estos tipos son lo único que un módulo necesita saber de otro. Mientras nadie
-los cambie, cada persona puede trabajar en su carpeta sin romper a las demás.
+- Graph:       network    -> routing
+- Context:     conditions -> routing
+- RouteResult: routing    -> api, web, lab, assistant
 
-REGLA: este archivo no se modifica sin acuerdo de todo el grupo. Si necesitas
-un campo nuevo, propónlo y lo añade el coordinador (persona 6).
-
-Hay tres contratos:
-
-1. Graph        network    -> routing          (la red de metro)
-2. Context      conditions -> routing          (el estado de la red ahora)
-3. RouteResult  routing    -> api/web/lab/assistant  (la ruta calculada)
-
-Convenciones:
-
-- Identificador de estación: texto en minúsculas, sin tildes y con guiones.
-  Ejemplos: "talleres", "felix-u-gomez", "general-i-zaragoza".
-- Identificador de línea: "L1", "L2" o "L3".
-- Todos los tiempos van en minutos (float) y las distancias en metros.
-- Las horas son datetime con zona horaria (aware), en hora de Monterrey.
-
-Aquí solo hay datos: ninguna clase tiene lógica. La documentación completa,
-con ejemplos en JSON, está en docs/CONTRATOS.md.
+Los ids de estación van en minúsculas y con guiones ("felix-u-gomez"), los de
+línea son "L1", "L2" y "L3". Tiempos en minutos y distancias en metros.
+Más detalle en docs/CONTRATOS.md.
 """
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 
-# Un nodo del espacio de búsqueda de A*: (id de estación, id de línea).
-# Una estación con transbordo aparece como dos nodos, uno por línea, unidos
-# por una arista de tipo "transfer". Así el transbordo tiene su propio coste.
+# Nodo del grafo: (estación, línea). Una estación con transbordo tiene un
+# nodo por cada línea, unidos por una arista de tipo "transfer".
 NodeId = tuple[str, str]
 
 
-# ---------------------------------------------------------------------------
-# Contrato 1: Graph (lo construye network, lo consume routing)
-# ---------------------------------------------------------------------------
+# --- Red de metro ---
 
 @dataclass(frozen=True)
 class StationInfo:
-    """Datos fijos de una estación."""
-
     id: str
-    name: str                  # nombre para mostrar, con tildes: "Félix U. Gómez"
-    lat: float                 # latitud en grados decimales
-    lon: float                 # longitud en grados decimales
-    line_ids: tuple[str, ...]  # líneas que pasan por la estación
-    underground: bool          # True si es subterránea
-    has_elevator: bool         # True si tiene ascensor operativo
+    name: str                  # nombre con tildes, p. ej. "Félix U. Gómez"
+    lat: float
+    lon: float
+    line_ids: tuple[str, ...]
+    underground: bool
+    has_elevator: bool
 
 
 @dataclass(frozen=True)
 class LineInfo:
-    """Datos fijos de una línea."""
-
     id: str
-    name: str                     # "Línea 1"
-    color: str                    # color en hexadecimal, p. ej. "#F5A623"
-    station_ids: tuple[str, ...]  # estaciones en orden, de una terminal a la otra
+    name: str
+    color: str                    # hexadecimal, p. ej. "#F5A623"
+    station_ids: tuple[str, ...]  # en orden, de terminal a terminal
 
 
 class EdgeKind(str, Enum):
-    RIDE = "ride"          # tramo en tren entre dos estaciones consecutivas
-    TRANSFER = "transfer"  # cambio de línea a pie dentro de una estación
+    RIDE = "ride"          # en tren entre dos estaciones seguidas
+    TRANSFER = "transfer"  # cambio de línea dentro de una estación
 
 
 @dataclass(frozen=True)
 class Edge:
-    """Arista dirigida del grafo. Para ir y volver hacen falta dos aristas."""
+    """Arista dirigida (para ir y volver hay dos)."""
 
     source: NodeId
     target: NodeId
     kind: EdgeKind
-    minutes: float  # tiempo base, sin clima, esperas ni incidencias
-    meters: float   # longitud del tramo o del pasillo de transbordo
+    minutes: float  # tiempo base, sin esperas ni incidencias
+    meters: float
 
 
 @dataclass(frozen=True)
 class Graph:
-    """La red completa.
-
-    edges[nodo] es la lista de aristas que salen de ese nodo.
-    """
-
     stations: dict[str, StationInfo]
     lines: dict[str, LineInfo]
-    edges: dict[NodeId, list[Edge]]
+    edges: dict[NodeId, list[Edge]]  # aristas que salen de cada nodo
 
 
-# ---------------------------------------------------------------------------
-# Contrato 2: Context (lo construye conditions, lo consume routing)
-# ---------------------------------------------------------------------------
+# --- Estado de la red ---
 
 @dataclass(frozen=True)
 class Weather:
-    """Clima actual en Monterrey."""
-
     temperature_c: float
-    precipitation_mm: float  # lluvia en la última hora
+    precipitation_mm: float
     is_raining: bool
 
 
 class IncidentKind(str, Enum):
-    STATION_CLOSED = "station_closed"  # no se puede subir, bajar ni transbordar
-    LINE_DELAY = "line_delay"          # la línea circula con retraso
+    STATION_CLOSED = "station_closed"
+    LINE_DELAY = "line_delay"
 
 
 @dataclass(frozen=True)
 class Incident:
-    """Una incidencia activa en la red."""
-
     kind: IncidentKind
-    station_id: str | None  # obligatorio si kind es STATION_CLOSED
-    line_id: str | None     # obligatorio si kind es LINE_DELAY
-    extra_minutes: float    # retraso añadido; 0 si no aplica
-    description: str        # texto para mostrar al usuario
+    station_id: str | None  # si es STATION_CLOSED
+    line_id: str | None     # si es LINE_DELAY
+    extra_minutes: float
+    description: str
 
 
 @dataclass(frozen=True)
 class Context:
-    """El estado de la red en un instante. Todo lo que A* necesita saber
-    del mundo exterior llega por aquí."""
-
-    when: datetime                  # instante consultado, hora de Monterrey
-    service_open: bool              # False si el metro está cerrado a esa hora
-    headways: dict[str, float]      # minutos entre trenes por línea: {"L1": 5.4, ...}
-    weather: Weather | None         # None si no se pudo obtener el clima
+    when: datetime              # hora de Monterrey
+    service_open: bool
+    headways: dict[str, float]  # minutos entre trenes por línea
+    weather: Weather | None     # None si no hay datos
     incidents: tuple[Incident, ...]
 
 
-# ---------------------------------------------------------------------------
-# Contrato 3: RouteRequest y RouteResult (routing <-> resto de módulos)
-# ---------------------------------------------------------------------------
+# --- Petición y resultado de una ruta ---
 
 class Profile(str, Enum):
-    FASTEST = "fastest"                    # menor tiempo total
-    FEWEST_TRANSFERS = "fewest_transfers"  # penaliza cada transbordo
-    ACCESSIBLE = "accessible"              # evita estaciones sin ascensor
+    FASTEST = "fastest"
+    FEWEST_TRANSFERS = "fewest_transfers"
+    ACCESSIBLE = "accessible"
 
 
 class Algorithm(str, Enum):
@@ -146,46 +108,39 @@ class Algorithm(str, Enum):
 
 @dataclass(frozen=True)
 class RouteRequest:
-    """Lo que pide el usuario."""
-
-    origin: str                   # id de la estación de origen
-    destination: str              # id de la estación de destino
+    origin: str
+    destination: str
     profile: Profile = Profile.FASTEST
-    when: datetime | None = None  # None significa "ahora"
+    when: datetime | None = None  # None = ahora
 
 
 @dataclass(frozen=True)
 class RouteStep:
-    """Un punto del recorrido.
-
-    Dos pasos seguidos con la misma estación y distinta línea son un transbordo.
-    """
+    """Un punto de la ruta. Si se repite la estación con otra línea es un transbordo."""
 
     station_id: str
     line_id: str
-    minutes: float  # tiempo acumulado desde el origen al llegar a este punto
+    minutes: float  # minutos acumulados desde el origen
 
 
 @dataclass(frozen=True)
 class TraceStep:
-    """Una iteración de la búsqueda, para el Laboratorio A*."""
+    """Una iteración de A*, para el laboratorio."""
 
-    node: NodeId         # nodo que se expande en esta iteración
+    node: NodeId
     g: float
     h: float
     f: float
-    open: tuple[NodeId, ...]    # lista abierta tras expandir
-    closed: tuple[NodeId, ...]  # lista cerrada tras expandir
+    open: tuple[NodeId, ...]
+    closed: tuple[NodeId, ...]
 
 
 @dataclass(frozen=True)
 class RouteResult:
-    """La respuesta de routing."""
-
-    found: bool                   # False si no existe ruta
-    steps: tuple[RouteStep, ...]  # vacío si found es False
+    found: bool
+    steps: tuple[RouteStep, ...]
     total_minutes: float
     transfers: int
     nodes_expanded: int
     algorithm: Algorithm
-    trace: tuple[TraceStep, ...] = field(default=())  # vacío salvo que se pida
+    trace: tuple[TraceStep, ...] = field(default=())

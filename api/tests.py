@@ -1,8 +1,4 @@
-"""Tests de la API. Responsable: persona 6.
-
-El clima se sustituye por None con unittest.mock para que los tests no
-dependan de internet.
-"""
+"""Tests de la API. El clima se simula para no depender de internet."""
 import json
 from unittest.mock import patch
 
@@ -13,7 +9,6 @@ from conditions.models import NetworkIncident
 
 
 def post_json(client, name, data):
-    """Envía un POST con cuerpo JSON a la ruta con ese nombre."""
     return client.post(reverse(name), data=json.dumps(data), content_type="application/json")
 
 
@@ -58,8 +53,7 @@ class TestContext(TestCase):
         self.assertEqual(data["incidents"][0]["line_id"], "L2")
 
 
-# Una hora de servicio fija (lunes a mediodía) para que el test no dependa
-# de cuándo se ejecuta.
+# Lunes a mediodía, para que no dependa de cuándo se ejecuta
 HORA = "2026-11-16T12:00:00-06:00"
 
 
@@ -90,7 +84,7 @@ class TestRoute(TestCase):
             "origin": "talleres", "destination": "central", "when": HORA, "trace": True,
         }).json()
         self.assertEqual(len(data["trace"]), data["nodes_expanded"])
-        # Los nodos salen en JSON como listas [estación, línea].
+        # En JSON cada nodo es una lista [estación, línea]
         self.assertEqual(len(data["trace"][0]["node"]), 2)
 
     def test_astar_y_dijkstra_mismo_coste(self, _clima):

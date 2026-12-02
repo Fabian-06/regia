@@ -1,15 +1,5 @@
-// Mapa esquemático de la red en SVG. Lo comparten el planificador y el
-// Laboratorio A*, para no dibujar el mapa dos veces.
-//
-// Se dibuja con las coordenadas reales de cada estación (latitud y longitud
-// del grafo), proyectadas sobre el dibujo. No necesita internet.
-//
-// Uso:
-//   const map = new MetroMap(document.getElementById("map-svg"), data);
-//   map.showRoute(steps);         // resalta una ruta y atenúa el resto
-//   map.clearRoute();
-//   map.setStates({ id: "open" }) // colores del laboratorio
-//   map.clearStates();
+// Mapa de la red en SVG, dibujado con las coordenadas reales de cada estación.
+// Lo usan el planificador y el laboratorio.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MAP_WIDTH = 800;
@@ -35,8 +25,8 @@ class MetroMap {
     this.draw();
   }
 
-  // Convierte latitud y longitud en coordenadas del dibujo. La longitud se
-  // multiplica por el coseno de la latitud para que el mapa no se deforme.
+  // Pasa latitud/longitud a coordenadas del SVG. La longitud se multiplica
+  // por el coseno de la latitud para que el mapa no salga deformado.
   project(stations) {
     const lats = stations.map((s) => s.lat);
     const lons = stations.map((s) => s.lon);
@@ -76,7 +66,7 @@ class MetroMap {
     this.stationLayer = svgElement("g", { class: "map-stations" });
     this.svg.append(this.networkLayer, this.routeLayer, this.stationLayer);
 
-    // Una traza por línea, en el orden de sus estaciones.
+    // Una polilínea por cada línea
     for (const line of Object.values(this.lines)) {
       this.networkLayer.appendChild(svgElement("polyline", {
         points: this.linePoints(line.station_ids),
@@ -85,7 +75,7 @@ class MetroMap {
       }));
     }
 
-    // Un punto y un nombre por estación.
+    // Un círculo y un nombre por estación
     this.circles = {};
     for (const station of Object.values(this.stations)) {
       const p = this.points[station.id];
@@ -105,11 +95,8 @@ class MetroMap {
     }
   }
 
-  // El nombre de la estación, colocado para que no se pise con los demás:
-  // - transbordo: centrado encima del punto (debajo si es final de línea);
-  // - tramo casi horizontal: inclinado hacia abajo;
-  // - estación pegada a la derecha: a la izquierda;
-  // - en el resto: a la derecha.
+  // Coloca el nombre para que no se pise con otros: encima en los
+  // transbordos, inclinado en tramos horizontales y si no a un lado.
   makeLabel(station, p, isTransfer) {
     const neighbors = this.neighbors(station.id).map((id) => this.points[id]);
     let attributes;
@@ -133,7 +120,7 @@ class MetroMap {
     return label;
   }
 
-  // Estaciones vecinas en todas las líneas que pasan por esta.
+  // Estaciones de al lado en todas sus líneas
   neighbors(stationId) {
     const result = [];
     for (const line of Object.values(this.lines)) {
@@ -145,7 +132,7 @@ class MetroMap {
     return result;
   }
 
-  // True si los puntos están casi a la misma altura (tramo horizontal).
+  // True si los puntos están casi a la misma altura
   isFlat(points) {
     const xs = points.map((n) => n.x);
     const ys = points.map((n) => n.y);
@@ -154,7 +141,7 @@ class MetroMap {
     return dx > 3 * dy;
   }
 
-  // Resalta la ruta: un tramo grueso por cada par de pasos en la misma línea.
+  // Pinta la ruta encima del mapa y atenúa el resto
   showRoute(steps) {
     this.clearRoute();
     if (!steps || steps.length === 0) return;
@@ -163,7 +150,7 @@ class MetroMap {
     for (let i = 0; i < steps.length - 1; i++) {
       const a = steps[i];
       const b = steps[i + 1];
-      if (a.station_id === b.station_id) continue; // transbordo: no hay tramo
+      if (a.station_id === b.station_id) continue; // transbordo
       const line = this.lines[a.line_id];
       this.routeLayer.appendChild(svgElement("polyline", {
         points: this.linePoints([a.station_id, b.station_id]),
@@ -186,7 +173,7 @@ class MetroMap {
     }
   }
 
-  // Laboratorio: states es { idEstacion: "current" | "open" | "closed" }.
+  // Laboratorio: states es { idEstacion: "current" | "open" | "closed" }
   setStates(states) {
     this.clearStates();
     for (const id in states) {

@@ -1,9 +1,4 @@
-"""Tests del esqueleto. Responsable: persona 6.
-
-Comprueban que todos los módulos se pueden importar y que las funciones de
-entrada existen con el nombre acordado. Si alguien renombra una de ellas sin
-avisar, este test falla antes de que el error llegue a los demás.
-"""
+"""Comprueba que existen las funciones de entrada de cada módulo."""
 import importlib
 from unittest import TestCase
 
@@ -31,7 +26,6 @@ class TestSkeleton(TestCase):
                     self.assertTrue(callable(getattr(module, function, None)))
 
     def test_routing_no_depende_de_django(self):
-        """routing debe poder probarse y explicarse sin el resto del proyecto."""
         import pathlib
 
         import routing

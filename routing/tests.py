@@ -1,4 +1,4 @@
-"""Tests de A*, Dijkstra, costes y heurística. Responsable: persona 2."""
+"""Tests de A*, Dijkstra, costes y heurística."""
 import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -26,51 +26,11 @@ from routing.heuristics import estimate
 def build_mock_graph() -> Graph:
     """Grafo pequeño de 5 estaciones y 6 nodos con transbordo en 'b' (L1 <-> L2)."""
     stations = {
-        "a": StationInfo(
-            id="a",
-            name="Estación A",
-            lat=25.6800,
-            lon=-100.3200,
-            line_ids=("L1",),
-            underground=False,
-            has_elevator=True,
-        ),
-        "b": StationInfo(
-            id="b",
-            name="Estación B (Transbordo)",
-            lat=25.6850,
-            lon=-100.3150,
-            line_ids=("L1", "L2"),
-            underground=True,
-            has_elevator=True,
-        ),
-        "c": StationInfo(
-            id="c",
-            name="Estación C",
-            lat=25.6900,
-            lon=-100.3100,
-            line_ids=("L1",),
-            underground=False,
-            has_elevator=False,
-        ),
-        "d": StationInfo(
-            id="d",
-            name="Estación D",
-            lat=25.6820,
-            lon=-100.3120,
-            line_ids=("L2",),
-            underground=False,
-            has_elevator=True,
-        ),
-        "e": StationInfo(
-            id="e",
-            name="Estación E",
-            lat=25.6880,
-            lon=-100.3180,
-            line_ids=("L2",),
-            underground=False,
-            has_elevator=True,
-        ),
+        "a": StationInfo("a", "Estación A", 25.6800, -100.3200, ("L1",), False, True),
+        "b": StationInfo("b", "Estación B (Transbordo)", 25.6850, -100.3150, ("L1", "L2"), True, True),
+        "c": StationInfo("c", "Estación C", 25.6900, -100.3100, ("L1",), False, False),
+        "d": StationInfo("d", "Estación D", 25.6820, -100.3120, ("L2",), False, True),
+        "e": StationInfo("e", "Estación E", 25.6880, -100.3180, ("L2",), False, True),
     }
 
     lines = {
