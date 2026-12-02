@@ -1,4 +1,3 @@
-"""Búsqueda A*. Dijkstra usa la misma función con heurística 0."""
 import heapq
 
 from core.contracts import (
@@ -20,7 +19,7 @@ def _no_route(algorithm, nodes_expanded=0, trace=()):
 
 
 def _open_list(open_heap, closed):
-    """Nodos de la lista abierta ordenados por f, sin repetidos ni cerrados."""
+    """devuelve los nodos de la lista abierta ordenados por f sin repetidos ni cerrados"""
     nodes = []
     for _, _, node in sorted(open_heap):
         if node not in closed and node not in nodes:
@@ -49,16 +48,16 @@ def search(graph, request, context, heuristic, algorithm, with_trace=False) -> R
     if not start_nodes:
         return _no_route(algorithm)
 
-    # La cola guarda (f, contador, nodo); el contador sirve para desempatar
+    # metemos (f, contador, nodo) en la cola para desempatar cuando coincida f
     open_heap = []
     counter = 0
     g = {}
-    came_from = {}  # nodo -> arista por la que se llegó
+    came_from = {}  # para reconstruir luego el camino
     closed = set()
     closed_order = []
     trace = []
 
-    # Empezar en el origen cuesta la espera del primer tren
+    # al empezar en el origen sumamos la espera inicial del primer tren
     for node in start_nodes:
         g[node] = initial_wait(node[1], context)
         heapq.heappush(open_heap, (g[node] + heuristic(graph, node, destination), counter, node))
@@ -103,7 +102,7 @@ def search(graph, request, context, heuristic, algorithm, with_trace=False) -> R
     if goal is None:
         return _no_route(algorithm, nodes_expanded, tuple(trace))
 
-    # Reconstruir el camino desde el destino hacia atrás
+    # reconstruimos la ruta hacia atras desde el destino
     path = []
     node = goal
     while node in came_from:
@@ -112,7 +111,7 @@ def search(graph, request, context, heuristic, algorithm, with_trace=False) -> R
         node = edge.source
     path.reverse()
 
-    # Los minutos reales se calculan sin las penalizaciones del perfil
+    # calculamos los minutos reales sin las penalizaciones del perfil
     first = path[0].source if path else goal
     steps = [RouteStep(station_id=first[0], line_id=first[1], minutes=0.0)]
     minutes = initial_wait(first[1], context)

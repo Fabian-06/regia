@@ -1,12 +1,11 @@
-"""Heurística de A*: distancia en línea recta recorrida a la velocidad máxima."""
 import math
 
 EARTH_RADIUS_M = 6371000.0
-MAX_SPEED_KMH = 80  # el tren nunca va más rápido, así h no sobreestima
+MAX_SPEED_KMH = 80  # velocidad maxima del tren para no pasarnos al estimar
 
 
 def haversine_meters(lat1, lon1, lat2, lon2):
-    """Distancia en metros entre dos coordenadas."""
+    """calcula la distancia en metros entre dos coordenadas con haversine"""
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     d_phi = math.radians(lat2 - lat1)
     d_lambda = math.radians(lon2 - lon1)
@@ -16,7 +15,7 @@ def haversine_meters(lat1, lon1, lat2, lon2):
 
 
 def estimate(graph, node, destination):
-    """Minutos mínimos para llegar desde node hasta la estación destino."""
+    """tiempo minimo estimado en minutos desde node hasta la estacion destino"""
     station_id = node[0]
     if station_id == destination:
         return 0.0

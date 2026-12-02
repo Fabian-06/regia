@@ -1,4 +1,3 @@
-"""Dijkstra: la misma búsqueda que A* pero sin heurística (h = 0)."""
 from core.contracts import Algorithm
 from routing.astar import search
 

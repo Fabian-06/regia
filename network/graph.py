@@ -1,4 +1,3 @@
-"""Construye el grafo del metro a partir de data/metro.json."""
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -9,7 +8,7 @@ DATA_PATH = Path(__file__).parent / "data" / "metro.json"
 
 
 def _connect(edges, a, b, kind, minutes, meters):
-    """Añade la arista a -> b y su vuelta b -> a."""
+    """añade la arista de ida y la de vuelta entre dos nodos"""
     minutes, meters = float(minutes), float(meters)
     edges[a].append(Edge(a, b, kind, minutes, meters))
     edges[b].append(Edge(b, a, kind, minutes, meters))
@@ -43,7 +42,7 @@ def build_graph() -> Graph:
         for line in data["lines"]
     }
 
-    # Un nodo por cada par (estación, línea)
+    # cada nodo es un par (estacion, linea)
     edges = {(s.id, line_id): [] for s in stations.values() for line_id in s.line_ids}
 
     for seg in data["segments"]:

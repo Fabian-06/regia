@@ -1,4 +1,4 @@
-# Centro de control: las incidencias se gestionan desde /admin/
+# centro de control en /admin/ para gestionar las incidencias
 from django.contrib import admin
 
 from .models import NetworkIncident

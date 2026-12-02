@@ -1,4 +1,3 @@
-"""Incidencias de la red, que se crean desde el centro de control (/admin/)."""
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -90,7 +89,7 @@ class NetworkIncident(models.Model):
         ordering = ["-created_at"]
 
     def clean(self):
-        # Cada tipo de incidencia necesita su estación o su línea
+        # segun el tipo de incidencia obligamos a elegir estacion o linea
         if self.kind == IncidentKind.STATION_CLOSED.value and not self.station_id:
             raise ValidationError({"station_id": "Debes seleccionar una estación cuando está cerrada."})
         if self.kind == IncidentKind.LINE_DELAY.value and not self.line_id:

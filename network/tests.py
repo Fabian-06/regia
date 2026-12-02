@@ -1,4 +1,3 @@
-"""Tests de los datos de la red."""
 from collections import deque
 
 from django.test import SimpleTestCase
@@ -29,7 +28,7 @@ class NetworkGraphTests(SimpleTestCase):
         self.assertEqual((l3[0], l3[-1]), ("general-i-zaragoza", "hospital-metropolitano"))
 
     def test_transfers(self):
-        # 3 transbordos, en los dos sentidos
+        # los 3 transbordos en ambos sentidos
         transfer_edges = [
             (e.source, e.target)
             for edge_list in self.graph.edges.values()
@@ -66,7 +65,7 @@ class NetworkGraphTests(SimpleTestCase):
                 self.assertGreater(edge.meters, 0, f"Distancia inválida en {edge}")
 
     def test_connected_graph(self):
-        # Recorrido en anchura desde el primer nodo
+        # recorrido en anchura desde el primer nodo para ver que esta todo conectado
         nodes = list(self.graph.edges.keys())
         self.assertTrue(nodes, "El grafo no tiene nodos")
 

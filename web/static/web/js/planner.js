@@ -1,6 +1,6 @@
-// Planificador de rutas: formulario, itinerario, estado de la red y chat.
+//logica del planificador: formulario, itinerario, estado de la red y chat
 
-let network = null; // estaciones y líneas de /api/stations/
+let network = null; //estaciones y lineas de /api/stations/
 let map = null;
 
 document.addEventListener("DOMContentLoaded", start);
@@ -22,7 +22,7 @@ async function start() {
   $("swap").addEventListener("click", onSwap);
   $("chat-form").addEventListener("submit", onChat);
 
-  // El estado de la red se refresca cada minuto
+  // actualizamos el estado de la red cada minuto
   loadContext();
   setInterval(loadContext, 60000);
 }
@@ -55,7 +55,7 @@ function drawLegend() {
   legend.appendChild(makeElement("span", "legend-transfer", "◯ Transbordo"));
 }
 
-// Estado de la red
+//estado de la red
 
 async function loadContext() {
   const response = await apiContext();
@@ -65,7 +65,7 @@ async function loadContext() {
   }
   const ctx = response.data;
 
-  // ctx.when ya viene en hora de Monterrey: "2026-11-16T08:15:00-06:00"
+  //ctx.when ya viene en hora de monterrey
   $("status-time").textContent = ctx.when.substring(11, 16);
   $("status-service").textContent = ctx.service_open ? "Abierto" : "Cerrado";
 
@@ -78,12 +78,12 @@ async function loadContext() {
 
   const hasIncidents = ctx.incidents.length > 0;
   $("status-incidents").textContent = hasIncidents
-    ? ctx.incidents.map((i) => i.description).join(" · ")
+    ? ctx.incidents.map((i) => i.description).join(" - ")
     : "ninguna";
   $("status").classList.toggle("has-incidents", hasIncidents);
 }
 
-// Formulario
+// formulario
 
 function onSwap() {
   const origin = $("origin").value;
@@ -106,8 +106,8 @@ async function onCalculate(event) {
 
   const button = $("calculate");
   button.disabled = true;
-  button.textContent = "Calculando…";
-  showMessage($("result"), "Calculando la ruta…");
+  button.textContent = "Calculando...";
+  showMessage($("result"), "Calculando la ruta...");
 
   const response = await apiRoute({
     origin: origin,
@@ -141,9 +141,8 @@ function showRouteResponse(response, whenText) {
   renderItinerary(result, whenText);
 }
 
-// Itinerario
-
-// Junta los pasos en tramos: viajes en una línea y transbordos
+// itinerario
+//agrupamos los pasos en tramos en tren y transbordos
 function buildLegs(steps) {
   const legs = [];
   let start = 0;
@@ -158,7 +157,7 @@ function buildLegs(steps) {
   return legs;
 }
 
-// Tramo en tren; la dirección es la terminal hacia la que se va
+//tramo en tren mirando hacia que terminal vamos
 function rideLeg(first, last) {
   const line = lineById(first.line_id);
   const ids = line.station_ids;
@@ -174,10 +173,10 @@ function rideLeg(first, last) {
   };
 }
 
-// Hora de llegada (hora de Monterrey) = salida o ahora + tiempo total
+//calculamos la hora de llegada sumando el tiempo total
 function arrivalTime(totalMinutes, whenText) {
   if (whenText) {
-    // whenText es "2026-11-16T08:15"
+    // whenText viene como "2026-11-16T08:15"
     const hours = Number(whenText.substring(11, 13));
     const minutes = Number(whenText.substring(14, 16));
     const total = Math.round(hours * 60 + minutes + totalMinutes) % (24 * 60);
@@ -204,7 +203,7 @@ function renderItinerary(result, whenText) {
 
   const transfers = result.transfers === 0 ? "Sin transbordos" : plural(result.transfers, "transbordo", "transbordos");
   summary.appendChild(makeElement("p", "summary-details",
-    transfers + " · Llegada hacia las " + arrivalTime(result.total_minutes, whenText)));
+    transfers + " - Llegada hacia las " + arrivalTime(result.total_minutes, whenText)));
   container.appendChild(summary);
 
   const list = makeElement("ol", "itinerary");
@@ -215,7 +214,7 @@ function renderItinerary(result, whenText) {
       item.appendChild(lineBadge(leg.line));
       item.appendChild(makeElement("span", "leg-direction", " dirección " + stationName(leg.direction)));
       item.appendChild(makeElement("p", "leg-text",
-        "De " + stationName(leg.from) + " a " + stationName(leg.to) + " · " + plural(leg.stops, "parada", "paradas")));
+        "De " + stationName(leg.from) + " a " + stationName(leg.to) + " - " + plural(leg.stops, "parada", "paradas")));
     } else {
       item.appendChild(makeElement("p", "leg-text",
         "Transbordo en " + stationName(leg.station) + " a la " + leg.to.name));
@@ -225,7 +224,7 @@ function renderItinerary(result, whenText) {
   container.appendChild(list);
 }
 
-// Chat con el asistente
+//chat con el asistente
 
 function addChatMessage(text, who) {
   const messages = $("chat-messages");
@@ -243,7 +242,7 @@ async function onChat(event) {
   input.value = "";
   const button = $("chat-send");
   button.disabled = true;
-  button.textContent = "…";
+  button.textContent = "...";
 
   const response = await apiAssistant(text);
 
@@ -257,7 +256,7 @@ async function onChat(event) {
   const data = response.data;
   addChatMessage(data.explanation, "bot");
 
-  // Se copia la consulta al formulario y se dibuja la ruta
+  //copiamos los datos al formulario y pintamos la ruta
   const whenValue = data.request.when ? data.request.when.substring(0, 16) : "";
   $("origin").value = data.request.origin;
   $("destination").value = data.request.destination;

@@ -1,5 +1,4 @@
-// Llamadas a la API y utilidades comunes del planificador y del laboratorio.
-// Cada llamada devuelve { status, data }. Si no hay conexión, status es 0.
+// llamadas a la api y utilidades compartidas entre el planificador y el laboratorio
 
 function $(id) {
   return document.getElementById(id);
@@ -44,7 +43,7 @@ function apiContext() { return request("/api/context/"); }
 function apiRoute(body) { return postJSON("/api/route/", body); }
 function apiAssistant(text) { return postJSON("/api/assistant/", { text: text }); }
 
-// Mensaje para el usuario cuando la respuesta no es un 200
+//texto de error si la api no responde 200
 function errorMessage(response) {
   if (response.status === 400 && response.data && response.data.error) {
     return response.data.error;
@@ -52,7 +51,7 @@ function errorMessage(response) {
   return "No se ha podido calcular. Inténtalo de nuevo.";
 }
 
-// Rellena un <select> con las estaciones ordenadas por nombre
+//rellenamos el select ordenando las estaciones por nombre
 function fillStationSelect(select, stations, selectedId) {
   const sorted = stations.slice().sort((a, b) => a.name.localeCompare(b.name, "es"));
   select.textContent = "";

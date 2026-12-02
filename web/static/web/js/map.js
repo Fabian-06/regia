@@ -1,5 +1,4 @@
-// Mapa de la red en SVG, dibujado con las coordenadas reales de cada estación.
-// Lo usan el planificador y el laboratorio.
+// mapa svg dibujado con las coordenadas de cada estacion
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MAP_WIDTH = 800;
@@ -25,8 +24,7 @@ class MetroMap {
     this.draw();
   }
 
-  // Pasa latitud/longitud a coordenadas del SVG. La longitud se multiplica
-  // por el coseno de la latitud para que el mapa no salga deformado.
+  // pasamos latitud y longitud a coordenadas del svg corrigiendo la longitud con el coseno para que no salga deformado
   project(stations) {
     const lats = stations.map((s) => s.lat);
     const lons = stations.map((s) => s.lon);
@@ -66,7 +64,7 @@ class MetroMap {
     this.stationLayer = svgElement("g", { class: "map-stations" });
     this.svg.append(this.networkLayer, this.routeLayer, this.stationLayer);
 
-    // Una polilínea por cada línea
+    //una linea por cada recorrido del metro
     for (const line of Object.values(this.lines)) {
       this.networkLayer.appendChild(svgElement("polyline", {
         points: this.linePoints(line.station_ids),
@@ -75,7 +73,7 @@ class MetroMap {
       }));
     }
 
-    // Un círculo y un nombre por estación
+    //circulo y nombre de cada estacion
     this.circles = {};
     for (const station of Object.values(this.stations)) {
       const p = this.points[station.id];
@@ -95,8 +93,7 @@ class MetroMap {
     }
   }
 
-  // Coloca el nombre para que no se pise con otros: encima en los
-  // transbordos, inclinado en tramos horizontales y si no a un lado.
+  //colocamos las etiquetas segun si es transbordo o tramo horizontal para que no se pisen
   makeLabel(station, p, isTransfer) {
     const neighbors = this.neighbors(station.id).map((id) => this.points[id]);
     let attributes;
@@ -120,7 +117,7 @@ class MetroMap {
     return label;
   }
 
-  // Estaciones de al lado en todas sus líneas
+  //estaciones vecinas en todas sus lineas
   neighbors(stationId) {
     const result = [];
     for (const line of Object.values(this.lines)) {
@@ -132,7 +129,7 @@ class MetroMap {
     return result;
   }
 
-  // True si los puntos están casi a la misma altura
+  //true si los puntos estan casi en horizontal
   isFlat(points) {
     const xs = points.map((n) => n.x);
     const ys = points.map((n) => n.y);
@@ -141,7 +138,7 @@ class MetroMap {
     return dx > 3 * dy;
   }
 
-  // Pinta la ruta encima del mapa y atenúa el resto
+  //pintamos la ruta encima y apagamos un poco el resto
   showRoute(steps) {
     this.clearRoute();
     if (!steps || steps.length === 0) return;
@@ -150,7 +147,7 @@ class MetroMap {
     for (let i = 0; i < steps.length - 1; i++) {
       const a = steps[i];
       const b = steps[i + 1];
-      if (a.station_id === b.station_id) continue; // transbordo
+      if (a.station_id === b.station_id) continue;
       const line = this.lines[a.line_id];
       this.routeLayer.appendChild(svgElement("polyline", {
         points: this.linePoints([a.station_id, b.station_id]),
@@ -173,7 +170,7 @@ class MetroMap {
     }
   }
 
-  // Laboratorio: states es { idEstacion: "current" | "open" | "closed" }
+  //para el laboratorio: states lleva current open o closed por estacion
   setStates(states) {
     this.clearStates();
     for (const id in states) {

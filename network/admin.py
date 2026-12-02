@@ -1,1 +1,1 @@
-# La red no tiene modelos, así que no hay nada que registrar en /admin/.
+# la red no usa modelos asi que aqui no hace falta registrar nada

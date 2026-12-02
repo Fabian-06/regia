@@ -1,11 +1,10 @@
-// Laboratorio A*: muestra la búsqueda iteración a iteración (con "trace": true)
-// y la compara con Dijkstra.
+//laboratorio A* para ver la busqueda iteracion a iteracion y compararla con dijkstra
 
 let network = null;
 let map = null;
-let result = null;   // resultado de A* con la traza
-let position = 0;    // iteración que se está mostrando
-let timer = null;    // intervalo de "Reproducir" (null si está en pausa)
+let result = null; 
+let position = 0;    
+let timer = null;    
 
 document.addEventListener("DOMContentLoaded", start);
 
@@ -34,7 +33,7 @@ function stationName(id) {
   return station ? station.name : id;
 }
 
-// Un nodo es [estación, línea] -> "Cuauhtémoc (L1)"
+//pasamos [estacion, linea] a texto
 function nodeName(node) {
   return stationName(node[0]) + " (" + node[1] + ")";
 }
@@ -50,7 +49,7 @@ function showLabMessage(text, className) {
   message.hidden = !text;
 }
 
-// Lanzar la búsqueda
+// ejecutar busqueda
 
 async function onRun(event) {
   event.preventDefault();
@@ -70,9 +69,9 @@ async function onRun(event) {
 
   const button = $("run");
   button.disabled = true;
-  button.textContent = "Calculando…";
+  button.textContent = "Calculando...";
 
-  // De Dijkstra solo hace falta el número de nodos, sin traza
+  //de dijkstra solo queremos los nodos expandidos sin traza
   const [astar, dijkstra] = await Promise.all([
     apiRoute({ ...body, algorithm: "astar", trace: true }),
     apiRoute({ ...body, algorithm: "dijkstra", trace: false }),
@@ -103,7 +102,7 @@ async function onRun(event) {
   showComparison(result, dijkstra.status === 200 ? dijkstra.data : null);
 }
 
-// Controles de reproducción
+//controles del reproductor
 
 function goTo(index) {
   if (!result || result.trace.length === 0) return;
@@ -112,7 +111,7 @@ function goTo(index) {
 }
 
 function play() {
-  if (position >= result.trace.length - 1) position = -1; // vuelve a empezar
+  if (position >= result.trace.length - 1) position = -1;
   const delay = 1500 / Number($("speed").value);
   timer = setInterval(() => {
     if (position >= result.trace.length - 1) {
@@ -137,13 +136,13 @@ function togglePlay() {
   else play();
 }
 
-// Pintar una iteración
+//mostrar iteracion
 
 function showStep() {
   const step = result.trace[position];
   const last = position === result.trace.length - 1;
 
-  // Si una estación tiene dos nodos gana: actual > abierta > cerrada
+  //si hay dos nodos en la misma estacion manda actual sobre abierta y cerrada
   const states = {};
   for (const node of step.closed) states[node[0]] = "closed";
   for (const node of step.open) states[node[0]] = "open";
@@ -162,7 +161,7 @@ function showStep() {
   panel.appendChild(makeElement("h2", "", "Iteración " + (position + 1)));
   panel.appendChild(makeElement("p", "lab-node", nodeName(step.node)));
 
-  // Tabla con g, h y f
+  //tabla con g h y f
   const table = makeElement("table", "values");
   const header = makeElement("tr");
   const values = makeElement("tr");
@@ -173,7 +172,7 @@ function showStep() {
   table.append(header, values);
   panel.appendChild(table);
 
-  // Frase que explica la iteración
+  //texto explicando la iteracion
   let sentence;
   if (last && result.found) {
     sentence = nodeName(step.node) + " es el destino y sale de la lista abierta: la búsqueda termina. "
@@ -185,7 +184,7 @@ function showStep() {
   panel.appendChild(makeElement("p", "lab-sentence", sentence));
 
   panel.appendChild(makeElement("p", "empty",
-    "Lista abierta: " + step.open.length + " nodos · Lista cerrada: " + step.closed.length + " nodos"));
+    "Lista abierta: " + step.open.length + " nodos - Lista cerrada: " + step.closed.length + " nodos"));
 
   if (step.open.length > 0) {
     panel.appendChild(makeElement("h3", "", "Siguientes en la lista abierta"));
@@ -197,7 +196,7 @@ function showStep() {
   }
 }
 
-// Comparación con Dijkstra
+//comparacion con dijkstra
 
 function showComparison(astar, dijkstra) {
   const panel = $("lab-compare");

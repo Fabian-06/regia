@@ -1,4 +1,3 @@
-"""Tests del asistente. El LLM siempre se simula con unittest.mock."""
 from datetime import datetime, timezone
 from unittest import TestCase
 from unittest.mock import patch
@@ -157,7 +156,7 @@ class TestAsistenteConLLM(TestCase):
         mock_complete.return_value = "Ruta directa y rápida."
         self.assertEqual(explain(result, context, self.graph), "Ruta directa y rápida.")
 
-        # Si el LLM falla se usa la plantilla
+        # si el llm falla usamos la plantilla
         mock_complete.side_effect = RuntimeError("caído")
         text = explain(result, context, self.graph)
         self.assertIn("8.0", text)

@@ -1,4 +1,4 @@
-# El frontend usa estas rutas: si se cambian hay que cambiar también api.js
+# rutas que llama el frontend desde api.js
 from django.urls import path
 
 from . import views

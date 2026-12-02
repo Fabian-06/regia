@@ -1,4 +1,3 @@
-"""Tests de A*, Dijkstra, costes y heurística."""
 import unittest
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -24,7 +23,7 @@ from routing.heuristics import estimate
 
 
 def build_mock_graph() -> Graph:
-    """Grafo pequeño de 5 estaciones y 6 nodos con transbordo en 'b' (L1 <-> L2)."""
+    """grafo de prueba con 5 estaciones y un transbordo en b entre L1 y L2"""
     stations = {
         "a": StationInfo("a", "Estación A", 25.6800, -100.3200, ("L1",), False, True),
         "b": StationInfo("b", "Estación B (Transbordo)", 25.6850, -100.3150, ("L1", "L2"), True, True),
@@ -67,10 +66,7 @@ def build_mock_graph() -> Graph:
 
 
 def build_alternative_graph() -> Graph:
-    """Grafo con dos caminos de 's1' a 's4':
-    - Atajo con transbordo en 's2' pasando por 's5' (sin ascensor): 11 min reales.
-    - Camino directo en L1 pasando por 's3' (con ascensor): 14 min reales.
-    """
+    """grafo con dos caminos de s1 a s4 para probar incidencias y perfiles"""
     stations = {
         "s1": StationInfo("s1", "S1", 25.6800, -100.3200, ("L1",), False, True),
         "s2": StationInfo("s2", "S2", 25.6820, -100.3180, ("L1", "L2"), False, True),
@@ -123,7 +119,7 @@ def build_mock_context(
     weather: Weather | None = None,
     incidents: tuple[Incident, ...] = (),
 ) -> Context:
-    """Contexto fijo de prueba en hora de Monterrey."""
+    """contexto fijo de prueba con hora de Monterrey"""
     tz = ZoneInfo("America/Monterrey")
     when = datetime(2026, 11, 20, 8, 30, tzinfo=tz)
     return Context(
@@ -142,7 +138,7 @@ class TestRouting(unittest.TestCase):
         self.context = build_mock_context()
 
     def test_origen_igual_a_destino(self):
-        """Origen == destino devuelve 1 paso y coste 0.0."""
+        """si origen y destino son iguales devuelve 1 paso y coste 0"""
         request = RouteRequest(origin="a", destination="a", when=self.context.when)
         result = astar_find_route(self.graph, request, self.context)
 
@@ -155,7 +151,7 @@ class TestRouting(unittest.TestCase):
         self.assertEqual(result.trace, ())
 
     def test_ruta_calculada_a_mano_y_tiempos_acumulados(self):
-        """De 'a' a 'e': espera L1 (2) + a->b (3) + transbordo (2+2) + b->e (3) = 12.0 min."""
+        """ruta de a hasta e sumando esperas y transbordo (12 min)"""
         request = RouteRequest(origin="a", destination="e", when=self.context.when)
         result = astar_find_route(self.graph, request, self.context, with_trace=True)
 
@@ -175,7 +171,7 @@ class TestRouting(unittest.TestCase):
         self.assertEqual(len(result.trace), result.nodes_expanded)
 
     def test_ruta_hacia_el_oeste_haversine(self):
-        """Ir de 'e' a 'a' (lon destino < lon origen) no debe fallar en Haversine."""
+        """comprobamos que haversine funciona bien yendo hacia el oeste"""
         request = RouteRequest(origin="e", destination="a", when=self.context.when)
         result = astar_find_route(self.graph, request, self.context)
 
@@ -184,7 +180,7 @@ class TestRouting(unittest.TestCase):
         self.assertEqual(result.transfers, 1)
 
     def test_astar_vs_dijkstra(self):
-        """A* y Dijkstra devuelven el mismo coste y A* expande <= nodos."""
+        """A* y dijkstra dan el mismo coste y A* expande como mucho los mismos nodos"""
         request = RouteRequest(origin="a", destination="e", when=self.context.when)
         res_astar = astar_find_route(self.graph, request, self.context)
         res_dijkstra = dijkstra_find_route(self.graph, request, self.context)
@@ -196,11 +192,11 @@ class TestRouting(unittest.TestCase):
         self.assertLessEqual(res_astar.nodes_expanded, res_dijkstra.nodes_expanded)
 
     def test_heuristica_admisible_y_consistente(self):
-        """h(n) <= coste real restante y h(u) <= coste(u, v) + h(v) en todas las aristas."""
+        """comprobamos admisibilidad y consistencia de la heuristica en los grafos de prueba"""
         for graph in (self.graph, self.alt_graph):
             station_ids = list(graph.stations.keys())
             for dest in station_ids:
-                # Consistencia en cada arista
+                # consistencia arista a arista
                 for node, edges in graph.edges.items():
                     h_u = estimate(graph, node, dest)
                     self.assertGreaterEqual(h_u, 0.0)
@@ -209,7 +205,7 @@ class TestRouting(unittest.TestCase):
                         h_v = estimate(graph, edge.target, dest)
                         self.assertLessEqual(h_u, c_uv + h_v + 1e-9)
 
-                # Admisibilidad frente a la ruta óptima real
+                # admisibilidad comparando con dijkstra
                 for orig in station_ids:
                     req = RouteRequest(origin=orig, destination=dest)
                     res = dijkstra_find_route(graph, req, self.context)
@@ -220,7 +216,7 @@ class TestRouting(unittest.TestCase):
                                 self.assertLessEqual(h_val, res.total_minutes + 1e-9)
 
     def test_estacion_cerrada_sin_alternativa(self):
-        """Si la única estación de paso está cerrada, found es False."""
+        """si la estacion de paso esta cerrada y no hay alternativa devuelve found false"""
         incident = Incident(
             kind=IncidentKind.STATION_CLOSED,
             station_id="b",
@@ -236,7 +232,7 @@ class TestRouting(unittest.TestCase):
         self.assertEqual(result.steps, ())
 
     def test_estacion_cerrada_con_alternativa(self):
-        """Si hay ruta alternativa, la búsqueda evita la estación cerrada."""
+        """si hay ruta alternativa evitamos la estacion cerrada"""
         incident = Incident(
             kind=IncidentKind.STATION_CLOSED,
             station_id="s5",
@@ -255,7 +251,7 @@ class TestRouting(unittest.TestCase):
         self.assertAlmostEqual(result.total_minutes, 14.0)
 
     def test_perfil_accessible_solo_bloquea_entrar_salir_o_transbordar(self):
-        """Con Profile.ACCESSIBLE se puede pasar en tren por 's5', pero no entrar, salir ni transbordar sin ascensor"""
+        """con Profile.ACCESSIBLE dejamos pasar en tren por s5 pero bloqueamos entrar salir o transbordar sin ascensor"""
         req_acc = RouteRequest(origin="s1", destination="s4", profile=Profile.ACCESSIBLE)
         res_acc = astar_find_route(self.alt_graph, req_acc, self.context)
         self.assertTrue(res_acc.found)
@@ -273,7 +269,7 @@ class TestRouting(unittest.TestCase):
         self.assertFalse(res_no_elev.found)
 
     def test_perfil_fewest_transfers_evita_transbordo(self):
-        """Con Profile.FEWEST_TRANSFERS elige la ruta directa en L1 sin inflar total_minutes."""
+        """con pocos transbordos elige la directa por L1 sin sumar penalizacion al tiempo real"""
         req = RouteRequest(origin="s1", destination="s4", profile=Profile.FEWEST_TRANSFERS)
         res = astar_find_route(self.alt_graph, req, self.context)
 
@@ -282,7 +278,7 @@ class TestRouting(unittest.TestCase):
         self.assertAlmostEqual(res.total_minutes, 14.0)
 
     def test_retraso_de_linea_se_aplica_una_vez_por_linea(self):
-        """Un LINE_DELAY de 5 min en L1 suma 5 min totales, no 5 min por cada tramo."""
+        """un retraso en L1 se suma solo una vez al subir y no en cada tramo"""
         delay = Incident(
             kind=IncidentKind.LINE_DELAY,
             station_id=None,
@@ -298,7 +294,7 @@ class TestRouting(unittest.TestCase):
         self.assertAlmostEqual(res.total_minutes, 14.0)
 
     def test_lluvia_penaliza_transbordo_en_superficie_sin_romper_admisibilidad(self):
-        """Con lluvia en estación no subterránea, el coste del transbordo aumenta."""
+        """si llueve sube el coste de transbordar en superficie"""
         rain_ctx = build_mock_context(
             weather=Weather(temperature_c=22.0, precipitation_mm=8.0, is_raining=True)
         )
@@ -310,7 +306,7 @@ class TestRouting(unittest.TestCase):
         self.assertGreaterEqual(rain_cost, surface_transfer.minutes)
 
     def test_servicio_cerrado_devuelve_found_false(self):
-        """Si service_open es False, devuelve found=False sin lanzar excepción."""
+        """si el servicio esta cerrado devuelve found false sin lanzar excepcion"""
         closed_ctx = build_mock_context(service_open=False)
         res = astar_find_route(self.graph, RouteRequest(origin="a", destination="e"), closed_ctx)
 
@@ -318,13 +314,13 @@ class TestRouting(unittest.TestCase):
         self.assertEqual(res.steps, ())
 
     def test_estacion_inexistente_lanza_value_error(self):
-        """IDs que no están en el grafo deben levantar ValueError."""
+        """si pasamos una estacion que no existe lanza ValueError"""
         req = RouteRequest(origin="inexistente", destination="a")
         with self.assertRaises(ValueError):
             astar_find_route(self.graph, req, self.context)
 
     def test_sin_traza_devuelve_tupla_vacia(self):
-        """Si with_trace es False, trace debe ser una tupla vacía."""
+        """si with_trace es false la traza viene vacia"""
         req = RouteRequest(origin="a", destination="e")
         res = astar_find_route(self.graph, req, self.context, with_trace=False)
         self.assertEqual(res.trace, ())

@@ -5,10 +5,10 @@
 
 {% block content %}
   <section id="status" class="status-bar" aria-live="polite">
-    <span class="status-item"><strong>Hora en Monterrey</strong> <span id="status-time">–</span></span>
-    <span class="status-item"><strong>Servicio</strong> <span id="status-service">–</span></span>
-    <span class="status-item"><strong>Clima</strong> <span id="status-weather">–</span></span>
-    <span class="status-item status-incidents"><strong>Incidencias</strong> <span id="status-incidents">–</span></span>
+    <span class="status-item"><strong>Hora en Monterrey</strong> <span id="status-time">-</span></span>
+    <span class="status-item"><strong>Servicio</strong> <span id="status-service">-</span></span>
+    <span class="status-item"><strong>Clima</strong> <span id="status-weather">-</span></span>
+    <span class="status-item status-incidents"><strong>Incidencias</strong> <span id="status-incidents">-</span></span>
   </section>
 
   <div class="layout">
@@ -40,16 +40,16 @@
       </section>
 
       <section class="card" id="result">
-        <p class="empty">Elige origen y destino y pulsa «Calcular ruta». Aquí aparecerán el tiempo total y las indicaciones paso a paso.</p>
+        <p class="empty">Elige origen y destino y pulsa 'Calcular ruta'. Aquí aparecerán el tiempo total y las indicaciones paso a paso.</p>
       </section>
 
       <section class="card" id="chat">
         <h2>Pregunta al asistente</h2>
         <div id="chat-messages" class="chat-messages">
-          <p class="chat-message bot">Escríbeme a dónde quieres ir, por ejemplo: «Voy en silla de ruedas de Hospital a Sendero».</p>
+          <p class="chat-message bot">Escríbeme a dónde quieres ir, por ejemplo: 'Voy en silla de ruedas de Hospital a Sendero'.</p>
         </div>
         <form id="chat-form" class="chat-form">
-          <input type="text" id="chat-text" placeholder="De Talleres a Exposición…" autocomplete="off" required>
+          <input type="text" id="chat-text" placeholder="De Talleres a Exposición..." autocomplete="off" required>
           <button type="submit" id="chat-send" class="primary">Enviar</button>
         </form>
       </section>

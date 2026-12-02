@@ -1,4 +1,3 @@
-"""Construye el Context: hora, frecuencias, clima e incidencias activas."""
 from datetime import datetime
 
 from core.contracts import Context, Incident, IncidentKind
@@ -9,7 +8,7 @@ from .weather import fetch_weather
 
 
 def get_context(when: datetime | None = None) -> Context:
-    # El clima solo se consulta para "ahora"; para otra hora no aplica
+    # solo pedimos el clima actual si no nos pasan otra hora distinta
     if when is None:
         when = now_monterrey()
         weather = fetch_weather()

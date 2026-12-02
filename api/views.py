@@ -1,7 +1,3 @@
-"""Endpoints JSON. Reciben la petición, llaman a cada módulo y devuelven JSON.
-
-El formato de entrada y salida está en docs/CONTRATOS.md y docs/ejemplos/.
-"""
 import json
 from dataclasses import asdict
 from datetime import datetime
@@ -23,7 +19,7 @@ def _error(message):
 
 
 def _read_json(request):
-    """Devuelve el cuerpo como diccionario, o None si no es un objeto JSON."""
+    """lee el cuerpo como diccionario o devuelve None si no es un json valido"""
     try:
         data = json.loads(request.body)
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -32,7 +28,7 @@ def _read_json(request):
 
 
 def _parse_when(text):
-    """Texto ISO 8601 -> datetime. Vacío significa "ahora" (None)."""
+    """convierte la fecha de texto ISO 8601 a datetime o devuelve None si viene vacia"""
     if not text:
         return None
     if not isinstance(text, str):
@@ -41,7 +37,7 @@ def _parse_when(text):
         when = datetime.fromisoformat(text)
     except ValueError:
         raise ValueError("La hora no tiene un formato válido (ISO 8601)")
-    # Sin zona horaria se entiende que es hora de Monterrey
+    # si llega sin zona horaria asumimos que es hora de Monterrey
     if timezone.is_naive(when):
         when = timezone.make_aware(when)
     return when
@@ -60,7 +56,7 @@ def health(request):
 
 @require_GET
 def stations(request):
-    # Las aristas no se mandan: sus claves son tuplas y JSON no las admite
+    # no mandamos las aristas porque sus claves son tuplas y en json no valen
     graph = build_graph()
     return JsonResponse({
         "stations": [asdict(s) for s in graph.stations.values()],
@@ -75,7 +71,7 @@ def context(request):
 
 @require_POST
 def route(request):
-    """Entrada: origin, destination y opcionales profile, when, algorithm y trace."""
+    """calcula una ruta con origin destination y los campos opcionales"""
     data = _read_json(request)
     if data is None:
         return _error("El cuerpo de la petición no es un JSON válido")
@@ -106,14 +102,14 @@ def route(request):
 
 @require_POST
 def assistant(request):
-    """Entrada: {"text": "..."}. Salida: la petición entendida, la ruta y la explicación."""
+    """recibe una frase en texto la interpreta calcula la ruta y devuelve la explicacion"""
     data = _read_json(request)
     if data is None:
         return _error("El cuerpo de la petición no es un JSON válido")
 
     text = data.get("text")
     if not isinstance(text, str) or not text.strip():
-        return _error("Escribe una frase, por ejemplo: «de Talleres a Exposición»")
+        return _error("Escribe una frase, por ejemplo: 'de Talleres a Exposición'")
 
     try:
         graph = build_graph()
@@ -121,7 +117,6 @@ def assistant(request):
         ctx, result = _calculate(graph, route_request, Algorithm.ASTAR, False)
         explanation = explain(result, ctx, graph)
     except ValueError as e:
-        # No se ha entendido la frase
         return _error(str(e))
 
     return JsonResponse({

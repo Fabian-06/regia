@@ -1,4 +1,3 @@
-"""Tests de la API. El clima se simula para no depender de internet."""
 import json
 from unittest.mock import patch
 
@@ -53,7 +52,7 @@ class TestContext(TestCase):
         self.assertEqual(data["incidents"][0]["line_id"], "L2")
 
 
-# Lunes a mediodía, para que no dependa de cuándo se ejecuta
+#hora fija de un lunes para que los tests no dependan de cuando se lancen
 HORA = "2026-11-16T12:00:00-06:00"
 
 
@@ -84,7 +83,6 @@ class TestRoute(TestCase):
             "origin": "talleres", "destination": "central", "when": HORA, "trace": True,
         }).json()
         self.assertEqual(len(data["trace"]), data["nodes_expanded"])
-        # En JSON cada nodo es una lista [estación, línea]
         self.assertEqual(len(data["trace"][0]["node"]), 2)
 
     def test_astar_y_dijkstra_mismo_coste(self, _clima):

@@ -48,7 +48,7 @@ class WeatherTest(TestCase):
         self.assertEqual(weather, Weather(temperature_c=28.5, precipitation_mm=1.2, is_raining=True))
         self.assertEqual(mock_urlopen.call_count, 1)
 
-        # La segunda vez sale de la caché
+        # la segunda vez tiene que salir de la cache sin volver a llamar
         self.assertEqual(fetch_weather(), weather)
         self.assertEqual(mock_urlopen.call_count, 1)
 

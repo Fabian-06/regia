@@ -1,4 +1,4 @@
-# Regia · copiloto del Metrorrey
+# Regia - copiloto del Metrorrey
 
 Práctica de Inteligencia Artificial (curso 2026-27): calcula el trayecto óptimo
 entre dos estaciones de las líneas 1, 2 y 3 del metro de Monterrey con A*.
