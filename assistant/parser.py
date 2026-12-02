@@ -4,13 +4,8 @@ import re
 import unicodedata
 
 from assistant import llm
-from core.contracts import Graph, Profile, RouteRequest
-
-ACCESSIBLE_WORDS = ["silla de ruedas", "ascensor", "accesible", "elevador"]
-NO_TRANSFER_WORDS = ["sin transbordos", "menos transbordos", "menos cambios", "sin cambios"]
-TO_WORDS = ["a", "al", "hasta", "hacia"]
-FROM_WORDS = ["de", "del", "desde"]
-
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 def normalizar(text: str) -> str:
     """Minúsculas, sin tildes, sin signos y con un solo espacio entre palabras."""
@@ -29,13 +24,24 @@ def detectar_perfil(text: str) -> Profile:
 
 
 def extraer_estaciones(text: str, graph: Graph) -> tuple[str, str]:
-    """Busca dos estaciones en el texto y decide cuál es el origen y cuál el destino."""
-    # Primero los nombres largos, para que "Hospital Metropolitano" gane a "Hospital"
-    names = sorted(
-        ((normalizar(s.name), s.id) for s in graph.stations.values()),
-        key=lambda item: len(item[0]),
-        reverse=True,
-    )
+    """Buscamos en el texto las estaciones de origen como de destino y luego con palabras clave decidimos cual es el origen
+    y cual es el destino para dar la respuesta correcta"""
+    posibles = [(normalizar(station.name), station.id) for station in graph.stations.values()]
+    posibles.sort(key=lambda x: len(x[0]), reverse=True)
+
+    texto_busqueda = text
+    encontradas = []
+    for name, station_id in posibles:
+        for coincidencia in re.finditer(rf"\b{re.escape(name)}\b", texto_busqueda):
+            encontradas.append((coincidencia.start(), station_id))
+            texto_busqueda = (texto_busqueda[:coincidencia.start()] + " " *(coincidencia.end() - coincidencia.start())
+                            + texto_busqueda[coincidencia.end():])
+    encontradas.sort(key=lambda x: x[0])
+    if len(encontradas) < 2:
+        raise ValueError("No se ha entendido la estación de origen o destino")
+    (pos1, id1), (pos2, id2) = encontradas[:2]
+    if(id1 == id2):
+        raise ValueError("El origen y el destino son la misma estación")
 
     remaining = text
     found = []
@@ -61,7 +67,20 @@ def extraer_estaciones(text: str, graph: Graph) -> tuple[str, str]:
     # "a X desde Y": el orden va al revés
     if word2 in FROM_WORDS and word1 in TO_WORDS:
         return id2, id1
-    return id1, id2
+    else:
+        return id1, id2
+    
+def extraer_hora(text: str) -> datetime | None:
+    m = re.search(r"\ba las?\s+(\d{1,2})(?::(\d{2}))?\b", text.lower())
+    if not m:
+        return None
+    hora = int(m.group(1))
+    minuto = int(m.group(2) or 0)
+    if 0 <= hora <= 23 and 0 <= minuto <= 59:
+        return datetime.now(ZoneInfo("America/Monterrey")).replace(
+            hour=hora, minute=minuto, second=0, microsecond=0
+        )
+    return None
 
 
 def parse_sin_llm(text: str, graph: Graph) -> RouteRequest:
@@ -108,8 +127,9 @@ def resolver_id(value, graph: Graph):
     return None
 
 
-def parse_con_llm(text: str, graph: Graph) -> RouteRequest:
-    respuesta = llm.complete(construir_prompt(graph), text)
+    json_bueno = re.search(r"\{.*?\}", respuesta, re.DOTALL)
+    if not json_bueno:
+        raise json.JSONDecodeError("No se encontró JSON",respuesta, 0)
 
     # Nos quedamos solo con el JSON por si el modelo añade texto alrededor
     match = re.search(r"\{.*\}", respuesta, re.DOTALL)
@@ -140,7 +160,12 @@ def parse_query(text: str, graph: Graph) -> RouteRequest:
     """Usa el LLM si está disponible; si falla o no hay, se hace sin él."""
     if llm.is_available():
         try:
-            return parse_con_llm(text, graph)
-        except (RuntimeError, json.JSONDecodeError):
-            pass
-    return parse_sin_llm(text, graph)
+            res = parse_con_llm(text,graph)
+        except (RuntimeError,json.JSONDecodeError, ValueError):
+            res = parse_sin_llm(text,graph)
+    else:
+        res = parse_sin_llm(text,graph)
+    hora = extraer_hora(text)
+    if hora is not None:
+        return RouteRequest(origin=res.origin, destination=res.destination,profile=res.profile, when=hora)
+    return res

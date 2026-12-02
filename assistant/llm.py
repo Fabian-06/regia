@@ -28,14 +28,12 @@ def complete(system_prompt: str, user_text: str) -> str:
         ],
     }
     try:
-        request = urllib.request.Request(
-            f"{base_url}/api/chat",
-            data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(request, timeout=30) as response:
-            data = json.loads(response.read().decode("utf-8"))
+        req = urllib.request.Request(f"{base_url}/api/chat",
+                                    data=json.dumps(modelo).encode("utf-8"),
+                                    headers={"Content-Type": "application/json"},
+                                    method="POST",)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
         return data["message"]["content"].strip()
     except Exception as exc:
         raise RuntimeError(f"Error al consultar el LLM: {exc}") from exc

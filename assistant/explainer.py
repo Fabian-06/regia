@@ -38,13 +38,26 @@ def explain_sin_llm(result: RouteResult, context: Context, graph: Graph) -> str:
     if not result.found or not result.steps:
         if not context.service_open:
             return "El servicio de metro está cerrado a esta hora"
-        text = "No hay una ruta disponible para este trayecto"
-        if context.incidents:
-            text += ". Incidencias activas: " + _incidents(context)
-        return text
-
-    origin, destination = _origin_and_destination(result, graph)
-    text = f"Para ir desde {origin} hasta {destination} tardamos {result.total_minutes:.1f} minutos"
+        else:
+            res = ("No hay una ruta disponible para este trayecto "
+            "(puede deberse a restricciones de accesibilidad sin ascensor o a cierres en la red)")
+            if len(context.incidents) > 0:
+                res += ". Incidencias activas: "
+                res += ", ".join(incidente.description for incidente in context.incidents)
+            return res
+    id_origen = result.steps[0].station_id
+    id_destino = result.steps[-1].station_id
+    origen = graph.stations[id_origen].name
+    destino = graph.stations[id_destino].name
+    l_ini = graph.lines[result.steps[0].line_id].name if result.steps[0].line_id in graph.lines else result.steps[0].line_id
+    lista = []
+    for i in range(len(result.steps)-1):
+        actual = result.steps[i]
+        siguiente = result.steps[i+1]
+        if actual.station_id == siguiente.station_id and actual.line_id != siguiente.line_id:
+            l_sig = graph.lines[siguiente.line_id].name if siguiente.line_id in graph.lines else siguiente.line_id
+            lista.append(f"{graph.stations[actual.station_id].name} (a {l_sig})")
+    res = f"Para ir desde {origen} hasta {destino} en la {l_ini} tardamos {result.total_minutes:.1f} minutos"
     if result.transfers == 0:
         text += " sin transbordos"
     else:
@@ -55,15 +68,47 @@ def explain_sin_llm(result: RouteResult, context: Context, graph: Graph) -> str:
 
 
 def explain_con_llm(result: RouteResult, context: Context, graph: Graph) -> str:
-    # El LLM solo redacta: le pasamos los datos ya calculados
-    origin, destination = _origin_and_destination(result, graph)
-    transfers = ", ".join(_transfer_stations(result, graph)) if result.transfers else "Ninguno"
-    incidents = _incidents(context) if context.incidents else "Ninguna"
-    data = (f"Origen: {origin}, Destino: {destination}, Tiempo: {result.total_minutes:.1f} minutos, "
-            f"Transbordos: {transfers}, Incidencias activas: {incidents}")
+    """para que el LLM explique el resultado y no genere el la solucion, le damos un system prompt indicando lo que queremos que haga
+    y sacamos los datos que queremos pasarle exactamente como el origen y destino, el tiempo, los transbordos y las incidencias y 
+    devolvemos la respuesta del LLM"""
+    system_prompt = ("Eres un asistente de metro que redacta explicaciones breves en español "
+    "(2 o 3 frases) sobre una ruta ya calculada.\n"
+    "Reglas:\n"
+    "- Usa únicamente los datos que te paso\n" \
+    "- Si hay transbordos, menciona siempre la estación exacta de transbordo y la línea destino\n"
+    "- Pon el tiempo total exactamente como te lo doy en minutos con un decimal, sin inventar tiempos parciales ni convertir a segundos ni redondear\n"
+    "- No añadas direcciones ni zonas como 'hacia el centro'\n"
+    "- Prohibido inventarse tiempos\n"
+    "- Prohibido inventarse estaciones\n"
+    "- Prohibido inventarse líneas\n"
+    "- Prohibido inventarse retrasos\n"
+    "- Prohibido inventarse rutas alternativas\n"
+    "- Responde en texto plano, sin formato Markdown ni asteriscos\n")
 
-    answer = llm.complete(SYSTEM_PROMPT, data).strip()
-    if not answer:
+    id_origen = result.steps[0].station_id
+    id_destino = result.steps[-1].station_id
+    origen = graph.stations[id_origen].name
+    destino = graph.stations[id_destino].name
+    l_ini = graph.lines[result.steps[0].line_id].name if result.steps[0].line_id in graph.lines else result.steps[0].line_id
+    datos = f"Origen: {origen}, Línea inicial: {l_ini}, Destino: {destino}, Tiempo total del trayecto completo: {result.total_minutes:.1f} minutos, Transbordos: "
+    if(result.transfers ==0):
+        datos += "Ninguno"
+    else:
+        transbordos = []
+        for i in range(len(result.steps)-1):
+            actual = result.steps[i]
+            siguiente = result.steps[i+1]
+            if actual.station_id == siguiente.station_id and actual.line_id != siguiente.line_id:
+                l_sig = graph.lines[siguiente.line_id].name if siguiente.line_id in graph.lines else siguiente.line_id
+                transbordos.append(f"{graph.stations[actual.station_id].name} hacia {l_sig}")
+        datos += ", ".join(transbordos)    
+    datos += ", Incidencias activas: "
+    if len(context.incidents) > 0:
+        datos += ", ".join(incidente.description for incidente in context.incidents)
+    else:
+        datos += "Ninguna"
+    respuesta = llm.complete(system_prompt, datos).strip()
+    if not respuesta:
         raise RuntimeError("Respuesta vacía del LLM")
     return answer
 
